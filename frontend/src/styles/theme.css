@@ -1,0 +1,27 @@
+/* Paleta del plan (basada en recorrido.cl). Los componentes usan solo estas variables. */
+@font-face {
+  font-family: 'Source Sans 3';
+  src: url('../assets/SourceSans3.ttf') format('truetype');
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+:root {
+  --color-primario: #0066b2;
+  --color-accion: #ff6b00;
+  --color-exito: #1e7e34;
+  --color-error: #c62828;
+  --color-fondo: #f4f6f9;
+  --color-superficie: #ffffff;
+  --color-texto: #333333;
+  --color-texto-secundario: #5a6268;
+  --color-sobre-accion: #1f1f1f;
+
+  /* Derivados */
+  --color-linea: color-mix(in srgb, var(--color-primario) 14%, var(--color-superficie));
+  --color-tinte: color-mix(in srgb, var(--color-primario) 7%, var(--color-superficie));
+  --color-control: #7a838b;
+
+  --radio: 8px;
+  --fuente: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+}
