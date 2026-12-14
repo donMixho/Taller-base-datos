@@ -7,6 +7,9 @@ const CAMPOS = [
   ['rut', 'RUT', { placeholder: '12.345.678-5', ...conFormato(formatoRut) }],
   ['nombres', 'Nombres', { autoCapitalize: 'words', maxLength: 40, ...conFormato(formatoNombre) }],
   ['apellido', 'Apellido paterno', { autoCapitalize: 'words', maxLength: 40, ...conFormato(formatoNombre) }],
+  ['apellidoMaterno', 'Apellido materno', { autoCapitalize: 'words', maxLength: 40, ...conFormato(formatoNombre) }],
+  ['telefono', 'Celular', { type: 'tel', placeholder: '9 1234 5678', maxLength: 16 }],
+  ['tipoLicencia', 'Tipo de licencia', { opciones: ['Clase A1', 'Clase A2', 'Clase A3'] }],
   ['venceLicencia', 'Vencimiento de la licencia', { type: 'date', min: hoy() }],
 ];
 const fechaCorta = (iso) => iso.split('-').reverse().join('-');
@@ -75,10 +78,17 @@ export default function Conductores() {
 
         <form className="panel" onSubmit={registrar}>
           <h2>Registrar conductor</h2>
-          {CAMPOS.map(([nombre, etiqueta, extra]) => (
+          {CAMPOS.map(([nombre, etiqueta, { opciones, ...extra }]) => (
             <label key={nombre}>
               {etiqueta}
-              <input name={nombre} required aria-invalid={Boolean(errores[nombre])} {...extra} />
+              {opciones ? (
+                <select name={nombre} required defaultValue="" aria-invalid={Boolean(errores[nombre])}>
+                  <option value="" disabled>Elegir</option>
+                  {opciones.map((o) => <option key={o}>{o}</option>)}
+                </select>
+              ) : (
+                <input name={nombre} required aria-invalid={Boolean(errores[nombre])} {...extra} />
+              )}
               {errores[nombre] && <span className="error-campo">{errores[nombre]}</span>}
             </label>
           ))}

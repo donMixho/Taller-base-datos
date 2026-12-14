@@ -35,18 +35,117 @@ flowchart LR
 Las salidas toman su ID de la secuencia `seq_registro_recorrido_bus`.
 Las incidencias no pasan por Oracle: viven solo en MongoDB.
 
+## Evidencias
+
+Capturas de la app y de los scripts de `database/oracle/demo/`, tomadas el 14-12-2026 sobre una copia temporal
+de la base con los datos de ejemplo. Haz clic en cada sección para verlas.
+
+![Inicio: salidas del día, incidencias y mantenciones](evidencias-capturas/09-inicio.png)
+
+<details>
+<summary><b>Login y bloqueo de cuenta</b></summary>
+
+**Ingreso del gestor**
+
+![Ingreso del gestor](evidencias-capturas/01-login.png)
+
+**Tercer intento fallido: TRG_BLOQUEO_LOGIN bloquea la cuenta**
+
+![Tercer intento fallido: TRG_BLOQUEO_LOGIN bloquea la cuenta](evidencias-capturas/02-cuenta-bloqueada.png)
+
+</details>
+
+<details>
+<summary><b>Conductores y rutas</b></summary>
+
+**Datos inválidos: cada campo muestra su error**
+
+![Datos inválidos: cada campo muestra su error](evidencias-capturas/03-conductor-errores.png)
+
+**Conductor registrado con PKG_MANTENEDORES**
+
+![Conductor registrado con PKG_MANTENEDORES](evidencias-capturas/04-conductor-registrado.png)
+
+**Ruta guardada en Oracle y MongoDB**
+
+![Ruta guardada en Oracle y MongoDB](evidencias-capturas/05-ruta-guardada.png)
+
+</details>
+
+<details>
+<summary><b>Salidas de buses</b></summary>
+
+**Salida registrada con PKG_GESTION_TERMINALES**
+
+![Salida registrada con PKG_GESTION_TERMINALES](evidencias-capturas/06-salida-registrada.png)
+
+**Mismo bus a la misma hora: el trigger de traslape lo rechaza**
+
+![Mismo bus a la misma hora: el trigger de traslape lo rechaza](evidencias-capturas/07-salida-traslape.png)
+
+</details>
+
+<details>
+<summary><b>Incidencias (MongoDB)</b></summary>
+
+**Incidencia con su seguimiento**
+
+![Incidencia con su seguimiento](evidencias-capturas/08-incidencia.png)
+
+</details>
+
+<details>
+<summary><b>PL/SQL en vivo</b></summary>
+
+**Compilación de paquetes y triggers**
+
+![Compilación de paquetes y triggers](evidencias-capturas/10-plsql-compilacion.png)
+
+**Salida correcta y errores controlados**
+
+![Salida correcta y errores controlados](evidencias-capturas/11-plsql-salidas.png)
+
+**Conductores y recorridos**
+
+![Conductores y recorridos](evidencias-capturas/12-plsql-mantenedores.png)
+
+**Bloqueo, desbloqueo y bitácora**
+
+![Bloqueo, desbloqueo y bitácora](evidencias-capturas/13-plsql-login.png)
+
+</details>
+
 ## Puesta en marcha
 
-1. **Requisitos:** Node 22.12 o superior, Docker Desktop, MongoDB (o Atlas) y Oracle en el contenedor `oracle-docker`.
-2. **Archivo `.env`:** `iniciar.bat` lo crea desde `.env.example` y genera `SESSION_SECRET` si falta.
-   Si ejecutas a mano, copia `.env.example` como `.env` y define `SESSION_SECRET` (32+ caracteres).
-3. **Oracle, una vez, en SQL Developer con el usuario de la app (F5):**
-   - `database/oracle/05_login_conductores_rutas.sql`: tablas de usuarios, trigger de bloqueo, `pkg_mantenedores`.
-   - `database/oracle/06_secuencia_registro_recorrido.sql`: secuencia de IDs de salidas.
-4. **Usuario del gestor:** `cd backend && npm run usuario -- crear gestor` (la clave se pide por teclado; solo se guarda su hash).
-5. **Modo de login:** en `.env` deja `AUTH_MODE=oracle`.
-   Con `AUTH_MODE=dev` entra el usuario `DEV_USER` / `DEV_PASSWORD`, sin trigger. Solo para pruebas.
-6. **Arrancar:** `iniciar.bat`, o `npm run dev` en `backend/` y en `frontend/`. Abrir http://localhost:5173.
+### Archivos `.bat`
+
+| Archivo | Para qué sirve | Cuándo usarlo |
+|---|---|---|
+| `configurar.bat` | Prepara todo el proyecto: llama a `setup_oracle.bat`, crea el contenedor de MongoDB y el `.env`, instala dependencias y crea el usuario gestor | Una vez, en un PC nuevo |
+| `iniciar.bat` | Enciende los contenedores, el backend y el frontend, y abre la app en el navegador | Cada vez que quieras usar la app |
+| `setup_oracle.bat` | Prepara solo Oracle: instala Docker si falta, crea el contenedor y el usuario `RAFA`, y ejecuta los scripts SQL | Normalmente no hace falta abrirlo; sirve para preparar solo la base |
+
+### PC nuevo
+
+Clona el repositorio y ejecuta **`configurar.bat`** (clic derecho → ejecutar como administrador si Docker pide permisos).
+Hace todo lo de abajo: instala o enciende Docker Desktop, crea los contenedores `oracle-docker` y `terminal-mongo`,
+carga el esquema y los datos de ejemplo de Oracle, genera el `.env`, instala dependencias y crea el usuario gestor.
+
+Te pedirá tres claves: la del usuario `RAFA` de Oracle, la de SYS del contenedor (solo si es la primera vez) y la del gestor.
+Si Docker se instala en ese momento, reinicia el PC y vuelve a ejecutar `configurar.bat`.
+Después, `iniciar.bat` abre la app en http://localhost:5173.
+
+### Qué hace cada paso (referencia)
+
+1. **Requisitos:** Node 22.12 o superior, Docker Desktop.
+2. **Oracle** (`setup_oracle.bat`): contenedor `oracle-docker`, usuario `RAFA` y, en orden, los scripts de `database/oracle/`:
+   tablas y datos, paquetes, triggers, login y secuencia. El detalle de cada archivo está en `database/oracle/README.md`.
+3. **MongoDB:** contenedor `terminal-mongo` en el puerto 27017.
+4. **`.env`:** creado desde `.env.example` con `SESSION_SECRET` generado, `AUTH_MODE=oracle` y el usuario RAFA.
+   Si ya existe, no se toca.
+5. **Usuario del gestor:** `cd backend && npm run usuario -- crear gestor` (la clave se pide por teclado; solo se guarda su hash).
+
+Modo de login: con `AUTH_MODE=dev` entra el usuario `DEV_USER` / `DEV_PASSWORD`, sin trigger. Solo para pruebas.
 
 Al 3.er intento fallido el trigger bloquea la cuenta y lo anota en `BITACORA_LOGIN`.
 Para desbloquear: `npm run usuario -- desbloquear gestor`.
@@ -57,7 +156,8 @@ Para desbloquear: `npm run usuario -- desbloquear gestor`.
 |---|---|
 | Rutas de la API | `backend/src/routes/` |
 | Validaciones y reglas | `backend/src/services/` |
-| Consultas y paquetes Oracle | `backend/src/routes/` + `database/oracle/` |
+| Paquetes y triggers de Oracle | `database/oracle/` |
+| Demostración en vivo de PL/SQL | `database/oracle/demo/` |
 | Rutas e incidencias en Mongo | `backend/src/mongo/` y `database/mongo/` |
 | Claves y direcciones | `.env` (no se sube a Git) |
 
@@ -68,7 +168,7 @@ Para desbloquear: `npm run usuario -- desbloquear gestor`.
 
 ## Limitaciones conocidas
 
-- `pkg_gestion_terminales` (con `sp_registrar_salida_bus`) y sus triggers no están en el repositorio: hoy solo existen en Oracle.
+- El destino de una ruta admite hasta 21 caracteres, por el largo de `NOMBRE_RECORRIDO` en Oracle.
 - El cierre de sesión se recuerda en memoria: si el backend se reinicia, un token cerrado vuelve a servir hasta que venza (8 h).
 - No hay roles: cualquier usuario que ingresa puede editar o borrar todo.
 - Mapa opcional: `VITE_GOOGLE_MAPS_KEY` con Maps Embed API, restringida a `http://localhost:5173`. Sin clave, el enlace "Abrir en Google Maps" igual funciona.

@@ -1,0 +1,2 @@
+# Los .bat necesitan fin de linea de Windows en cualquier PC
+*.bat text eol=crlf

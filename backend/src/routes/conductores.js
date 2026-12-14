@@ -25,7 +25,9 @@ router.post('/', async (req, res) => {
   try {
     // pkg_mantenedores valida RUT repetido (-20008) y licencia vencida (-20007).
     await conexion.execute(
-      `BEGIN pkg_mantenedores.sp_registrar_conductor(:rut, :nombres, :apellido, TO_DATE(:venceLicencia, 'YYYY-MM-DD')); END;`,
+      `BEGIN pkg_mantenedores.sp_registrar_conductor(
+         :rut, :nombres, :apellido, :apellidoMaterno, :telefono, :tipoLicencia,
+         TO_DATE(:venceLicencia, 'YYYY-MM-DD')); END;`,
       d,
     );
     await conexion.commit();

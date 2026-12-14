@@ -1,4 +1,4 @@
-// Usuarios en Oracle (tabla USUARIO_SISTEMA). Script: database/oracle/05_login_conductores_rutas.sql
+// Usuarios en Oracle (tabla USUARIO_SISTEMA). Script: database/oracle/05_login.sql
 // La app solo suma intentos o marca el acceso; el trigger TRG_BLOQUEO_LOGIN decide el bloqueo
 // y deja la bitácora (FALLO, BLOQUEO, INGRESO, DESBLOQUEO) en BITACORA_LOGIN.
 import { obtenerConexion } from '../db/oracle.js';

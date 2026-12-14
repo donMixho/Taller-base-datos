@@ -5,6 +5,7 @@ import { enlaceMaps, mapaIncrustado } from '../services/maps.js';
 
 const KEY = import.meta.env.VITE_GOOGLE_MAPS_KEY;
 const MAX_PARADAS = 9;
+const MAX_DESTINO = 21; // límite del nombre del recorrido en Oracle
 
 export default function Rutas() {
   const [lista, setLista] = useState([]);
@@ -112,7 +113,7 @@ export default function Rutas() {
           {paradas.length < MAX_PARADAS && (
             <button type="button" className="boton-texto" onClick={() => setParadas([...paradas, siguiente.current++])}>Agregar parada</button>
           )}
-          <label>Destino<input name="destino" maxLength={120} required {...conFormato(formatoLugar)} /></label>
+          <label>Destino<input name="destino" maxLength={MAX_DESTINO} placeholder="Localidad, por ejemplo Osorno" required {...conFormato(formatoLugar)} /></label>
           {aviso && <p className="aviso error" role="alert">{aviso}</p>}
           <button className="boton">Guardar ruta</button>
         </form>

@@ -35,11 +35,11 @@ test('la salida informa todos los campos malos a la vez', () => {
 });
 
 test('conductor: nombres y apellido con mayúscula, licencia vigente', () => {
-  const c = validarConductor({ rut: '11.111.111-1', nombres: '  juan  pablo ', apellido: 'pÉREZ', venceLicencia: '2099-01-31' });
-  assert.deepEqual(c, { rut: '11111111-1', nombres: 'Juan Pablo', apellido: 'Pérez', venceLicencia: '2099-01-31' });
+  const c = validarConductor({ rut: '11.111.111-1', nombres: '  juan  pablo ', apellido: 'pÉREZ', apellidoMaterno: 'soto', telefono: '9 1234 5678', tipoLicencia: 'Clase A2', venceLicencia: '2099-01-31' });
+  assert.deepEqual(c, { rut: '11111111-1', nombres: 'Juan Pablo', apellido: 'Pérez', apellidoMaterno: 'Soto', telefono: '+56912345678', tipoLicencia: 'Clase A2', venceLicencia: '2099-01-31' });
   assert.throws(
-    () => validarConductor({ rut: '11111111-1', nombres: 'Juan2', apellido: 'Soto', venceLicencia: '2000-01-01' }),
-    (e) => Object.keys(e.errores).join() === 'nombres,venceLicencia',
+    () => validarConductor({ rut: '11111111-1', nombres: 'Juan2', apellido: 'Soto', apellidoMaterno: 'Vera', telefono: '123', tipoLicencia: 'Clase B', venceLicencia: '2000-01-01' }),
+    (e) => Object.keys(e.errores).join() === 'nombres,telefono,tipoLicencia,venceLicencia',
   );
 });
 
@@ -47,6 +47,7 @@ test('ruta: exige origen y destino y limita las paradas', () => {
   const ruta = validarRuta({ origen: 'Puerto Montt', destino: 'Osorno', paradas: ['Frutillar'] });
   assert.deepEqual(ruta.paradas, ['Frutillar']);
   assert.throws(() => validarRuta({ origen: 'Puerto Montt' }), DatosInvalidos);
+  assert.throws(() => validarRuta({ origen: 'ab', destino: 'x'.repeat(22) }), DatosInvalidos);
   assert.throws(() => validarRuta({ origen: 'ab', destino: 'cd', paradas: Array(10).fill('xx') }), DatosInvalidos);
   assert.throws(() => validarRuta({ origen: 'ab', destino: 'cd', paradas: ['a|b'] }), DatosInvalidos);
 });

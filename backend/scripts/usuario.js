@@ -3,6 +3,7 @@
 //   npm run usuario -- crear NOMBRE
 //   npm run usuario -- desbloquear NOMBRE
 import { createInterface } from 'node:readline/promises';
+import { Writable } from 'node:stream';
 import { obtenerConexion } from '../src/db/oracle.js';
 import { hashear } from '../src/services/password.js';
 
@@ -13,9 +14,10 @@ if (!['crear', 'desbloquear'].includes(accion) || !/^[a-z0-9._-]{3,50}$/i.test(n
 }
 
 async function pedirClave(pregunta) {
-  const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-  rl._writeToOutput = (texto) => rl.output.write(texto.startsWith(pregunta) ? texto : ''); // oculta lo escrito
-  const clave = await rl.question(pregunta);
+  process.stdout.write(pregunta);
+  const silencio = new Writable({ write: (trozo, codificacion, listo) => listo() }); // oculta lo escrito
+  const rl = createInterface({ input: process.stdin, output: silencio, terminal: true });
+  const clave = await rl.question('');
   rl.close();
   process.stdout.write('\n');
   return clave;

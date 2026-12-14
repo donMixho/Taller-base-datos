@@ -139,10 +139,28 @@ function validarVencimiento(valor) {
   return fecha;
 }
 
+// Celular chileno, con o sin +56 y espacios. Devuelve +56912345678.
+function validarTelefono(valor) {
+  const numero = typeof valor === 'string' ? valor.replace(/[\s-]/g, '') : '';
+  const partes = /^(?:\+?56)?(9\d{8})$/.exec(numero);
+  if (!partes) throw new DatosInvalidos('El celular debe ser como 9 1234 5678.');
+  return `+56${partes[1]}`;
+}
+
+// Licencias profesionales para transporte de pasajeros.
+const TIPOS_LICENCIA = ['Clase A1', 'Clase A2', 'Clase A3'];
+function validarTipoLicencia(valor) {
+  if (!TIPOS_LICENCIA.includes(valor)) throw new DatosInvalidos('Elige el tipo de licencia.');
+  return valor;
+}
+
 // Coincide con las columnas de DATOS_CONDUCTOR y LICENCIAS_CONDUCTOR en Oracle.
 export const validarConductor = (cuerpo) =>
   validarCampos(
-    { rut: validarRut, nombres: validarPalabras, apellido: validarPalabras, venceLicencia: validarVencimiento },
+    {
+      rut: validarRut, nombres: validarPalabras, apellido: validarPalabras, apellidoMaterno: validarPalabras,
+      telefono: validarTelefono, tipoLicencia: validarTipoLicencia, venceLicencia: validarVencimiento,
+    },
     cuerpo,
   );
 
@@ -155,6 +173,16 @@ function validarLugar(valor) {
   return lugar.replace(/(^| )\p{L}/gu, (l) => l.toLocaleUpperCase('es'));
 }
 
+// En Oracle el recorrido se llama "Terminal-<destino>" y admite 30 caracteres.
+const MAX_DESTINO = 21;
+function validarDestino(valor) {
+  const destino = validarLugar(valor);
+  if (destino.length > MAX_DESTINO) {
+    throw new DatosInvalidos(`El destino admite hasta ${MAX_DESTINO} caracteres. Usa el nombre de la localidad.`);
+  }
+  return destino;
+}
+
 export const MAX_PARADAS = 9; // máximo que admite un enlace de Google Maps en computador
 
 export function validarRuta(cuerpo) {
@@ -163,7 +191,7 @@ export function validarRuta(cuerpo) {
     throw new DatosInvalidos(`Puedes agregar hasta ${MAX_PARADAS} paradas.`);
   }
   return {
-    ...validarCampos({ origen: validarLugar, destino: validarLugar }, cuerpo),
+    ...validarCampos({ origen: validarLugar, destino: validarDestino }, cuerpo),
     paradas: paradas.map(validarLugar),
   };
 }

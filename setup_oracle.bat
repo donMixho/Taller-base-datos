@@ -149,16 +149,16 @@ echo No se pudo consultar la base como SYSDBA (respuesta: %EXISTE%).
 goto error_sql
 
 :crear_usuario
-call :pedir_clave RAFA_PW "Clave nueva para el usuario %USUARIO%" confirmar
+if not defined RAFA_PW call :pedir_clave RAFA_PW "Clave nueva para el usuario %USUARIO%" confirmar
 if not defined RAFA_PW goto cancelado
-call :sql_crear_usuario | docker exec -i %CONTENEDOR% sqlplus -s / as sysdba
+call :crear_usuario_bd
 goto permisos
 
 :usuario_existe
 echo El usuario %USUARIO% ya existe: no se cambia su clave.
 
 :permisos
-call :sql_permisos | docker exec -i %CONTENEDOR% sqlplus -s / as sysdba
+call :dar_permisos
 echo Permisos: CONNECT, RESOURCE, UNLIMITED TABLESPACE, CREATE VIEW.
 
 echo.
@@ -171,21 +171,41 @@ if not defined CARPETA_SQL (
 )
 echo Scripts en %CARPETA_SQL% ^(en orden alfabetico, se omiten los respaldo_*^):
 for /f "delims=" %%F in ('dir /b /on "%CARPETA_SQL%\*.sql" ^| findstr /v /i /b "respaldo"') do echo   - %%F
+rem Desde configurar.bat los scripts se ejecutan sin preguntar
+if defined CONFIGURAR_ANIDADO goto ejecutar_scripts
 choice /c SN /m "Ejecutarlos ahora como %USUARIO%"
 if errorlevel 2 goto fin
+:ejecutar_scripts
 
 if not defined RAFA_PW call :pedir_clave RAFA_PW "Clave del usuario %USUARIO%"
 if not defined RAFA_PW goto fin
-call :sql_probar | docker exec -i %CONTENEDOR% sqlplus -s /nolog | findstr /c:"CONEXION_OK" >nul
-if errorlevel 1 (
-  echo No se pudo conectar como %USUARIO%. Revisa la clave y vuelve a ejecutar.
-  goto fin
-)
-for /f "delims=" %%F in ('dir /b /on "%CARPETA_SQL%\*.sql" ^| findstr /v /i /b "respaldo"') do (
+call :probar_conexion
+if errorlevel 1 goto error_conexion
+
+rem --- Si las tablas ya existen, no se vuelven a cargar los datos de ejemplo ---
+set "OMITIR=respaldo"
+call :sql_hay_tablas > "%TMPSQL%"
+call :correr_script "%TMPSQL%" > "%TMPSQL%.txt"
+findstr /c:"HAY_TABLAS" "%TMPSQL%.txt" >nul
+if not errorlevel 1 set "OMITIR=respaldo 00_"
+del "%TMPSQL%" "%TMPSQL%.txt" >nul 2>&1
+if not "%OMITIR%"=="respaldo" echo Las tablas ya existen: se conservan los datos y se omite el script 00.
+
+for /f "delims=" %%F in ('dir /b /on "%CARPETA_SQL%\*.sql" ^| findstr /v /i /b "%OMITIR%"') do (
   echo.
   echo ---- %%F ----
-  call :sql_script "%CARPETA_SQL%\%%F" | docker exec -i %CONTENEDOR% sqlplus -s /nolog
+  call :correr_script "%CARPETA_SQL%\%%F"
 )
+
+rem --- Comprobacion final: los dos paquetes deben quedar compilados ---
+call :sql_verificar > "%TMPSQL%"
+call :correr_script "%TMPSQL%" > "%TMPSQL%.txt"
+findstr /c:"ESQUEMA_OK" "%TMPSQL%.txt" >nul
+set "ERR=%ERRORLEVEL%"
+del "%TMPSQL%" "%TMPSQL%.txt" >nul 2>&1
+if not "%ERR%"=="0" goto error_esquema
+echo.
+echo Esquema comprobado: paquetes compilados.
 
 :fin
 set "RAFA_PW="
@@ -197,7 +217,7 @@ echo    Usuario: %USUARIO%
 echo  En SQL Developer usa "Nombre del servicio" = %PDB%.
 echo  En el .env del backend: ORACLE_CONNECT_STRING=localhost:1521/%PDB%
 echo ==========================================================
-pause
+if not defined CONFIGURAR_ANIDADO pause
 exit /b 0
 
 rem ================= Errores =================
@@ -246,6 +266,17 @@ echo Oracle no termino de iniciar en 20 minutos. Revisa:  docker logs %CONTENEDO
 pause
 exit /b 1
 
+:error_conexion
+echo No se pudo conectar como %USUARIO%. Revisa la clave y vuelve a ejecutar.
+pause
+exit /b 1
+
+:error_esquema
+echo.
+echo El esquema no quedo completo: falta un paquete o tiene errores. Revisa los mensajes de arriba.
+pause
+exit /b 1
+
 :error_sql
 pause
 exit /b 1
@@ -289,32 +320,32 @@ echo select count(*) from dba_users where username = '%USUARIO%';
 echo exit
 exit /b 0
 
-:sql_crear_usuario
-echo set feedback off
-echo alter session set container = %PDB%;
-echo create user %USUARIO% identified by "%RAFA_PW%";
-echo exit
+rem En una tuberia no se puede usar "call :etiqueta |": por eso el SQL va en un grupo ( ).
+rem La clave va como %%RAFA_PW%% para que no quede en archivos ni en la linea de comandos.
+:crear_usuario_bd
+(echo alter session set container = %PDB%;& echo create user %USUARIO% identified by "%%RAFA_PW%%";& echo exit) | docker exec -i %CONTENEDOR% sqlplus -s / as sysdba
+exit /b
+
+:dar_permisos
+(echo alter session set container = %PDB%;& echo grant connect, resource, unlimited tablespace, create view to %USUARIO%;& echo exit) | docker exec -i %CONTENEDOR% sqlplus -s / as sysdba
+exit /b
+
+:probar_conexion
+(echo connect %USUARIO%/"%%RAFA_PW%%"@//localhost:1521/%PDB%& echo select 'CONEXION_OK' from dual;& echo exit) | docker exec -i %CONTENEDOR% sqlplus -s /nolog | findstr /c:"CONEXION_OK" >nul
+exit /b
+
+:correr_script
+(echo connect %USUARIO%/"%%RAFA_PW%%"@//localhost:1521/%PDB%& echo set define off feedback off serveroutput on& type "%~1"& echo.& echo exit) | docker exec -i %CONTENEDOR% sqlplus -s /nolog
+exit /b
+
+:sql_hay_tablas
+echo set heading off
+echo select 'HAY_TABLAS' from user_tables where table_name = 'BUS';
 exit /b 0
 
-:sql_permisos
-echo set feedback off
-echo alter session set container = %PDB%;
-echo grant connect, resource, unlimited tablespace, create view to %USUARIO%;
-echo exit
-exit /b 0
-
-:sql_probar
-echo connect %USUARIO%/"%RAFA_PW%"@//localhost:1521/%PDB%
-echo set heading off feedback off pagesize 0
-echo select 'CONEXION_OK' from dual;
-echo exit
-exit /b 0
-
-:sql_script
-echo connect %USUARIO%/"%RAFA_PW%"@//localhost:1521/%PDB%
-echo set define off
-echo set serveroutput on
-type "%~1"
-echo.
-echo exit
+:sql_verificar
+echo set heading off
+echo select case count(*) when 2 then 'ESQUEMA_OK' else 'INCOMPLETO' end from user_objects
+echo  where object_type = 'PACKAGE BODY' and status = 'VALID'
+echo    and object_name in ('PKG_GESTION_TERMINALES', 'PKG_MANTENEDORES');
 exit /b 0

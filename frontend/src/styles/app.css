@@ -46,7 +46,7 @@ select:disabled { background: var(--color-fondo); }
 .boton-texto { border: 0; border-radius: var(--radio); background: none; padding: 0.25rem 0.5rem; font: inherit; font-weight: 600; color: var(--color-primario); text-decoration: none; cursor: pointer; transition: background-color 160ms ease-out, transform 160ms ease-out, box-shadow 160ms ease-out; }
 .boton-texto:hover { background: var(--color-tinte); transform: translateY(-1px); box-shadow: 0 3px 10px rgb(0 0 0 / 0.16); }
 .peligro { color: var(--color-error); }
-input[aria-invalid="true"] { border-color: var(--color-error); }
+input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--color-error); }
 .error-campo { color: var(--color-error); font-size: 0.9rem; font-weight: 400; }
 .aviso { padding: 0.65rem 0.85rem; border: 1px solid var(--color-primario); border-radius: var(--radio); background: var(--color-tinte); }
 .aviso.error { border-color: var(--color-error); color: var(--color-error); background: var(--color-superficie); }

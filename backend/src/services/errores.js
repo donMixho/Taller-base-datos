@@ -12,10 +12,10 @@ const ERRORES_ORACLE = {
   20008: [409, 'Ya existe un conductor con ese RUT.'],
   20009: [409, 'Ya existe un recorrido hacia ese destino.'],
   2292: [409, 'Ese destino ya tiene salidas registradas: no se puede borrar.'],
-  942: [503, 'Falta una tabla en Oracle. Ejecuta database/oracle/05_login_conductores_rutas.sql.'],
+  942: [503, 'Falta una tabla en Oracle. Ejecuta los scripts de database/oracle en orden.'],
   4063: [503, 'Un package de Oracle tiene errores. Recompílalo en SQL Developer.'],
-  6550: [503, 'Falta un package en Oracle. Ejecuta database/oracle/05_login_conductores_rutas.sql.'],
-  1400: [422, 'Oracle pide un dato obligatorio que el formulario no envía. Revisa la consulta 0 del script 05.'],
+  6550: [503, 'Falta un package en Oracle. Ejecuta los scripts de database/oracle en orden.'],
+  1400: [422, 'Oracle pide un dato obligatorio que el formulario no envía.'],
 };
 
 export function traducirError(err) {
