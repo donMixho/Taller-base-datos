@@ -26,9 +26,24 @@ router.post('/', async (req, res) => {
   }
 });
 
+// Borra el recorrido de Oracle y la ruta de MongoDB como una sola operación.
+// Si Oracle rechaza el borrado (ORA-02292: el destino tiene salidas), no se borra nada.
 router.delete('/:id', async (req, res) => {
-  if (!/^[a-f0-9]{24}$/i.test(req.params.id) || !(await repo.eliminar(req.params.id))) {
-    return res.status(404).json({ mensaje: 'La ruta no existe.' });
+  const ruta = /^[a-f0-9]{24}$/i.test(req.params.id) && (await repo.buscar(req.params.id));
+  if (!ruta) return res.status(404).json({ mensaje: 'La ruta no existe.' });
+
+  const conexion = await obtenerConexion();
+  try {
+    if (ruta.recorridoId != null) {
+      await conexion.execute('DELETE FROM recorridos WHERE id = :id', { id: ruta.recorridoId });
+    }
+    await repo.eliminar(req.params.id);
+    await conexion.commit();
+  } catch (err) {
+    await conexion.rollback();
+    throw err;
+  } finally {
+    await conexion.close();
   }
   res.status(204).end();
 });

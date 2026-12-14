@@ -55,7 +55,8 @@ router.post('/', async (req, res) => {
     const [horarioEntrada, horarioSalida] = [await horario(d.horaEntrada), await horario(d.horaSalida)];
     if (!horarioEntrada || !horarioSalida) return res.status(422).json({ mensaje: 'El horario indicado no existe.' });
 
-    const id = (await conexion.execute('SELECT NVL(MAX(id), 0) + 1 FROM registro_recorrido_bus')).rows[0][0];
+    // Secuencia de Oracle (script 06): dos salidas a la vez nunca reciben el mismo ID.
+    const id = (await conexion.execute('SELECT seq_registro_recorrido_bus.NEXTVAL FROM dual')).rows[0][0];
     const datos = {
       id, fecha: d.fecha, rut: d.rutConductor, patente: d.patente, recorrido: d.idRecorrido,
       andenEntrada: d.andenEntrada, andenSalida: d.andenSalida, horarioEntrada, horarioSalida,

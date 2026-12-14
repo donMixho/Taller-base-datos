@@ -12,6 +12,13 @@ if not exist ".env" (
   echo Se creo .env a partir de .env.example
 )
 
+rem --- SESSION_SECRET: si falta, se genera uno aleatorio (firma las sesiones) ---
+findstr /r /c:"^SESSION_SECRET=.." ".env" >nul
+if not errorlevel 1 goto ver_auth
+echo Generando SESSION_SECRET en .env...
+powershell -NoProfile -Command "$s=[guid]::NewGuid().ToString('N')+[guid]::NewGuid().ToString('N'); $t=[IO.File]::ReadAllText('.env'); if($t -match '(?m)^SESSION_SECRET='){ $t=$t -replace '(?m)^SESSION_SECRET=.*$', ('SESSION_SECRET='+$s) } else { $t=$t+[Environment]::NewLine+'SESSION_SECRET='+$s+[Environment]::NewLine }; [IO.File]::WriteAllText('.env',$t)"
+:ver_auth
+
 rem --- En modo dev el backend no arranca sin usuario y clave de desarrollo ---
 findstr /r /c:"^AUTH_MODE=oracle" ".env" >nul
 if not errorlevel 1 goto dependencias

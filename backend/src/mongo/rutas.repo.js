@@ -13,6 +13,11 @@ export async function crear(datos) {
   return { ...documento, _id: insertedId };
 }
 
+export async function buscar(id) {
+  const { ObjectId } = await import('mongodb');
+  return (await coleccion()).findOne({ _id: new ObjectId(id) });
+}
+
 export async function eliminar(id) {
   const { ObjectId } = await import('mongodb');
   const { deletedCount } = await (await coleccion()).deleteOne({ _id: new ObjectId(id) });

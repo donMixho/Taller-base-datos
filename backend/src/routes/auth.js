@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { iniciarSesion } from '../services/auth.js';
-import { crearToken, leerToken, DURACION_MS } from '../services/sesion.js';
+import { crearToken, leerToken, cerrarSesion, DURACION_MS } from '../services/sesion.js';
 
 const COOKIE = 'sesion';
 const opciones = { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production' };
@@ -32,6 +32,7 @@ export function crearRutasAuth(repo) {
   });
 
   router.post('/logout', (req, res) => {
+    cerrarSesion(tokenDe(req));
     res.clearCookie(COOKIE, opciones);
     res.status(204).end();
   });
