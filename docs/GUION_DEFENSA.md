@@ -1,140 +1,152 @@
 # Guion de Defensa en Vivo — Terminal Puerto Montt (BDY1103)
 
-**Modalidad:** Sin presentación (sin PPT). Demostración directa del flujo en la aplicación web + apertura del código fuente (Oracle PL/SQL, Node.js y MongoDB) explicando qué objeto de base de datos se dispara en cada acción.
-
-**Integrantes (4):** Leandro Ruiz · Martín Papic · Tomás Herrera · Javier Cataldo  
-**Duración estimada:** 14–16 minutos (~3.5–4 min por integrante, con Leandro guiando la apertura y el núcleo PL/SQL).
+**Modalidad:** Sin PPT. Alternar uso de la aplicación en vivo ↔ revisión del código fuente (qué objeto de BD se dispara, qué lo gatilla, por qué se implementó así y cómo se refleja en pantalla).  
+**Límite estricto:** **10:00 minutos cronometrados** (todo lo que quede fuera no se evalúa).  
+**Meta del guion:** **9:00 minutos exactos** (1:00 de margen para transiciones).  
+**Integrantes (4):** Leandro Ruiz · Martín Papic · Tomás Herrera · Javier Cataldo *(evaluación individual)*.
 
 ---
 
-## Checklist 10 minutos antes de presentar
+## Preparación 5 minutos antes (para no perder ni 1 segundo)
 
-1. **Docker Desktop** encendido con ambos contenedores arriba (`oracle-docker` y `terminal-mongo`).
-2. Ejecutar `iniciar.bat` y verificar `http://localhost:5173` abierto en pantalla.
-3. Tener **VS Code** con estas pestañas ya abiertas en orden:
-   - [`database/oracle/05_login.sql`](../database/oracle/05_login.sql)
-   - [`database/oracle/03_pkg_mantenedores.sql`](../database/oracle/03_pkg_mantenedores.sql) y [`backend/src/routes/rutas.js`](../backend/src/routes/rutas.js)
-   - [`database/oracle/01_pkg_gestion_terminales.sql`](../database/oracle/01_pkg_gestion_terminales.sql) y [`database/oracle/02_triggers_recorridos.sql`](../database/oracle/02_triggers_recorridos.sql)
-   - [`database/oracle/04_pkg_reportes.sql`](../database/oracle/04_pkg_reportes.sql)
-   - [`backend/src/mongo/incidencias.repo.js`](../backend/src/mongo/incidencias.repo.js) y [`database/mongo/terminal_mongodb_crud.js`](../database/mongo/terminal_mongodb_crud.js)
-4. Tener **SQL Developer** conectado como `RAFA@localhost:1521/FREEPDB1` con `Ver > Salida de DBMS` activada y los scripts de [`database/oracle/demo/`](../database/oracle/demo/) listos por si el profesor pide ejecución en vivo.
-5. Tener una terminal abierta en `backend/` para desbloquear rápido tras la demo de login:
+1. `iniciar.bat` corriendo, navegador abierto en **`http://localhost:5173/login`** (en pantalla completa / mitad de pantalla).
+2. **VS Code** abierto al lado (o con `Alt+Tab` limpio) con **exactamente estas 7 pestañas** ya posicionadas en las líneas indicadas:
+   1. [`database/oracle/05_login.sql`](../database/oracle/05_login.sql#L40-L65) (`TRG_BLOQUEO_LOGIN`)
+   2. [`database/oracle/03_pkg_mantenedores.sql`](../database/oracle/03_pkg_mantenedores.sql#L26-L91) (`PKG_MANTENEDORES`)
+   3. [`backend/src/routes/rutas.js`](../backend/src/routes/rutas.js#L12-L48) (transacción Oracle + MongoDB)
+   4. [`database/oracle/01_pkg_gestion_terminales.sql`](../database/oracle/01_pkg_gestion_terminales.sql#L7-L165) (`PKG_GESTION_TERMINALES`)
+   5. [`database/oracle/02_triggers_recorridos.sql`](../database/oracle/02_triggers_recorridos.sql#L30-L123) (triggers fila, sentencia y compuesto)
+   6. [`database/oracle/04_pkg_reportes.sql`](../database/oracle/04_pkg_reportes.sql#L8-L138) (`PKG_REPORTES`)
+   7. [`backend/src/mongo/incidencias.repo.js`](../backend/src/mongo/incidencias.repo.js#L10-L44) (CRUD MongoDB)
+3. Una terminal en `backend/` con el comando ya escrito (sin presionar Enter aún) para desbloquear en 2 segundos:
    ```powershell
    npm run usuario -- desbloquear gestor
    ```
+4. **No abrir SQL Developer ni consola de Mongo durante los 10 minutos** (dejarlos solo como respaldo si el profesor pregunta al final).
 
 ---
 
-## Reparto de bloques (equitativo, con Leandro como eje técnico)
+## Cronograma (9:00 total)
 
 ```mermaid
 flowchart LR
-  B1["1. Leandro (4 min)<br/>Arquitectura + Salidas<br/>PKG_GESTION_TERMINALES + 3 Triggers"] --> B2["2. Martín (3.5 min)<br/>Login (TRG_BLOQUEO_LOGIN)<br/>Conductores y Rutas (Oracle+Mongo)"]
-  B2 --> B3["3. Tomás (3.5 min)<br/>Reportes (SYS_REFCURSOR)<br/>RECORD, VARRAY, Cursores y Loops"]
-  B3 --> B4["4. Javier (3.5 min)<br/>Incidencias en MongoDB<br/>CRUD, Validaciones y Cierre"]
+  T0["0:00–0:20<br/>Leandro<br/>Apertura (0:20)"] --> T1["0:20–2:20<br/>Martín<br/>Login + Rutas (2:00)"]
+  T1 --> T2["2:20–4:50<br/>Leandro<br/>Salidas + Triggers (2:30)"]
+  T2 --> T3["4:50–6:50<br/>Tomás<br/>Reportes PL/SQL (2:00)"]
+  T3 --> T4["6:50–9:00<br/>Javier<br/>CRUD Mongo + Cierre (2:10)"]
 ```
 
-> **Orden natural en la app:** si parten en la pantalla de **Login**, **Leandro** hace la introducción de 30 segundos (arquitectura Oracle + MongoDB) → entra **Martín** con el Login/bloqueo y Conductores/Rutas → retoma **Leandro** con el bloque fuerte (Salidas + `PKG_GESTION_TERMINALES` + los 3 triggers) → **Tomás** (Reportes + PL/SQL avanzado) → **Javier** (Incidencias + MongoDB + cierre). Así no cambian de pantalla innecesariamente.
+| Tiempo | Integrante | Tiempo asignado | Foco |
+|---|---|---:|---|
+| `0:00 – 0:20` | **Leandro Ruiz** | 0:20 | Contexto y arquitectura híbrida (Oracle + MongoDB) |
+| `0:20 – 2:20` | **Martín Papic** | 2:00 | Login + `TRG_BLOQUEO_LOGIN` + `PKG_MANTENEDORES` + transacción Oracle/Mongo |
+| `2:20 – 4:50` | **Leandro Ruiz** | 2:30 | Salidas (válida + traslape) + `PKG_GESTION_TERMINALES` + 3 triggers |
+| `4:50 – 6:50` | **Tomás Herrera** | 2:00 | Reportes (`SYS_REFCURSOR`) + `RECORD`, `VARRAY`, cursores y bucles anidados |
+| `6:50 – 9:00` | **Javier Cataldo** | 2:10 | **CRUD completo MongoDB** (Crear, Consultar, Actualizar, Eliminar) + cierre |
+| `9:00 – 10:00` | *Colchón* | 1:00 | Margen de seguridad / transiciones |
 
 ---
 
-### Bloque A · Introducción y Núcleo Operacional — **Leandro Ruiz** (~4–4.5 min)
+### `0:00 – 0:20` · Apertura — **Leandro Ruiz** (20 s)
 
-**1) Apertura (30 s, desde la pantalla de Inicio o Login):**
-- Presentar el caso: gestión de flujo de buses del **Terminal Puerto Montt** con arquitectura híbrida:
-  - **Oracle** guarda el núcleo transaccional e integridad fuerte (buses, conductores, licencias, recorridos, salidas, usuarios).
-  - **MongoDB** guarda datos de esquema variable o que siempre se leen embebidos (incidencias con seguimientos y paradas de rutas).
-- Dar el pase a Martín para el Login y Mantenedores, y luego retomar en **Salidas**.
-
-**2) Demo en vivo en la app — Salidas de buses:**
-- Ir a **Inicio** (mostrar línea de la jornada e indicadores) y luego a **Salidas**.
-- Registrar una **salida válida** → explicar que el ID viene de la secuencia `seq_registro_recorrido_bus`.
-- Intentar registrar **otra salida del mismo bus en el mismo rango horario** → la app muestra el rechazo por traslape (`HTTP 409`, `ORA-20003`).
-
-**3) Código a mostrar y explicar:**
-- Abrir [`database/oracle/01_pkg_gestion_terminales.sql`](../database/oracle/01_pkg_gestion_terminales.sql#L7-L165):
-  - **Spec vs Body:** constantes/funciones **privadas** (`c_dias_aviso`, `fn_licencia_valida`, `fn_hora_slot`) vs **públicas** (`fn_validar_mantencion_bus`, `fn_contar_mantenciones_vencidas`, `sp_registrar_salida_bus`, `sp_reporte_mantenciones_vencidas`).
-  - Destacar que hay funciones y procedimientos **con y sin parámetros**, y que `sp_registrar_salida_bus` **no hace `COMMIT`** (el control transaccional queda en quien llama) y maneja `DUP_VAL_ON_INDEX` (`-20006`).
-- Abrir [`database/oracle/02_triggers_recorridos.sql`](../database/oracle/02_triggers_recorridos.sql#L30-L123):
-  - **Trigger de fila** (`TRG_FILA_SECUENCIA_HORAS`): valida horario del terminal 05:00–23:55 (`-20004`) y que entrada < salida (`-20002`). Consulta `Horarios` (otra tabla), por eso no produce tabla mutante.
-  - **Trigger de sentencia** (`TRG_SENTENCIA_BITACORA`): sin `FOR EACH ROW`; se dispara una sola vez por sentencia (`INSERT`/`UPDATE`/`DELETE`) para auditar en `Bitacora_Registro`.
-  - **Trigger compuesto** (`TRG_CT_TRASLAPE_BUS` — `COMPOUND TRIGGER`): guarda los datos de las filas afectadas en una colección en memoria en `AFTER EACH ROW` y consulta `Registro_Recorrido_Bus` en `AFTER STATEMENT` para detectar traslapes (`-20003`) **sin caer en `ORA-04091` (tabla mutante)**.
-- *(Opcional si el profesor pide verlo en SQL Developer)*: ejecutar [`database/oracle/demo/2_pkg_gestion_terminales.sql`](../database/oracle/demo/2_pkg_gestion_terminales.sql) con **F5** (pruebas T1–T10 con `ROLLBACK` automático).
+- Presentar la app: gestión de flujo de buses del **Terminal Puerto Montt** (React + Node/Express + **Oracle** + **MongoDB**).
+- Regla de arquitectura en una frase: **Oracle** resguarda la operación transaccional e integridad fuerte (usuarios, conductores, buses, recorridos, salidas); **MongoDB** guarda documentos de estructura variable o embebida (incidencias con seguimientos y paradas de rutas).
+- Pase inmediato a **Martín** en la pantalla de Login.
 
 ---
 
-### Bloque B · Login, Seguridad y Mantenedores — **Martín Papic** (~3.5 min)
+### `0:20 – 2:20` · Login y Mantenedores — **Martín Papic** (2:00)
 
-**1) Demo en vivo en la app — Login y bloqueo:**
-- En `/login`, ingresar clave incorrecta **3 veces** con `gestor` → en el 3.er intento la app responde **`423 Cuenta bloqueada por 3 intentos fallidos`**.
-- Desbloquear desde la terminal (`npm run usuario -- desbloquear gestor`) e ingresar con la clave correcta.
+**En la app (0:40):**
+1. Ingresar clave incorrecta **3 veces** con `gestor` → en el 3.er intento aparece **`Cuenta bloqueada por 3 intentos fallidos`** (`HTTP 423`).
+2. Presionar Enter en la terminal (`npm run usuario -- desbloquear gestor`) e iniciar sesión correctamente.
+3. Ir a **Rutas** y crear una ruta rápida (ej. destino `Ancud` con 1 parada).
 
-**2) Código a mostrar y explicar (Login):**
-- Abrir [`database/oracle/05_login.sql`](../database/oracle/05_login.sql#L40-L65):
-  - Explicar `TRG_BLOQUEO_LOGIN` (`BEFORE UPDATE OF intentos_fallidos, ultimo_acceso ON usuario_sistema FOR EACH ROW`).
-  - Punto clave: **el backend solo suma intentos**; es **Oracle** quien decide bloquear (`:NEW.bloqueado := 1`, `:NEW.fecha_bloqueo := SYSTIMESTAMP`) al llegar a `c_max_intentos = 3`, y registra cada evento (`FALLO`, `BLOQUEO`, `INGRESO`, `DESBLOQUEO`) en `bitacora_login`.
-  - Mencionar que las contraseñas nunca se guardan en texto plano (hash `scrypt` con sal).
-
-**3) Demo en vivo + código — Conductores y Rutas:**
-- En **Conductores**: mostrar un error de validación o registrar un conductor nuevo.
-- En **Rutas**: crear una ruta con paradas intermedias.
-- Abrir [`database/oracle/03_pkg_mantenedores.sql`](../database/oracle/03_pkg_mantenedores.sql#L26-L91):
-  - `sp_registrar_conductor`: **excepción definida por el usuario** `e_licencia_vencida` (`-20007`) y validación de RUT duplicado (`-20008`).
-  - `sp_crear_recorrido`: **función privada** `fn_id_direccion` (crea la dirección si no existe) y validación de destino duplicado (`-20009`).
-- Abrir [`backend/src/routes/rutas.js`](../backend/src/routes/rutas.js#L12-L48):
-  - Explicar la **coordinación Oracle + MongoDB**: primero llama a `pkg_mantenedores.sp_crear_recorrido` (sin commit), luego guarda las paradas en MongoDB y recién ahí hace `conexion.commit()`. Si Mongo falla, Oracle hace `ROLLBACK` y no quedan datos huérfanos. Al borrar una ruta, si el destino ya tiene salidas, Oracle lanza `ORA-02292` (integridad referencial) y se cancela el borrado en ambos motores.
+**En VS Code (1:20):**
+1. [`database/oracle/05_login.sql`](../database/oracle/05_login.sql#L40-L65):
+   - Mostrar `TRG_BLOQUEO_LOGIN` (`BEFORE UPDATE OF intentos_fallidos, ultimo_acceso ON usuario_sistema FOR EACH ROW`).
+   - Explicar: el backend solo suma `intentos_fallidos`; **Oracle decide el bloqueo** (`:NEW.bloqueado := 1`) al 3.er fallo y registra `FALLO`, `BLOQUEO`, `INGRESO` y `DESBLOQUEO` en `bitacora_login`. Es `BEFORE` porque modifica `:NEW` antes de escribir.
+2. [`database/oracle/03_pkg_mantenedores.sql`](../database/oracle/03_pkg_mantenedores.sql#L26-L91) + [`backend/src/routes/rutas.js`](../backend/src/routes/rutas.js#L12-L39):
+   - En `PKG_MANTENEDORES`: `sp_crear_recorrido` usa la **función privada** `fn_id_direccion` y valida destino repetido (`-20009`); `sp_registrar_conductor` usa la **excepción de usuario** `e_licencia_vencida` (`-20007`) y valida RUT duplicado (`-20008`).
+   - En `rutas.js`: el package **no hace `COMMIT`**; el backend inserta en Oracle, guarda las paradas en MongoDB y recién ahí hace `commit()`. Si Mongo falla, Oracle hace `ROLLBACK`.
 
 ---
 
-### Bloque C · Reportes y PL/SQL Avanzado — **Tomás Herrera** (~3.5 min)
+### `2:20 – 4:50` · Salidas, Package y los 3 Triggers — **Leandro Ruiz** (2:30)
 
-**1) Demo en vivo en la app — Reportes:**
-- Entrar a la pestaña **Reportes** en la app y mostrar las dos tablas cargadas desde Oracle: **Mantenciones vencidas** y **Frecuencia / viajes por conductor**.
+**En la app (0:50):**
+1. Ir a **Salidas** y registrar una **salida válida** → mostrar que aparece en la tabla (ID asignado por `seq_registro_recorrido_bus`).
+2. Intentar registrar **otra salida del mismo bus en el mismo horario** → la app muestra el rechazo por traslape (`HTTP 409`, `ORA-20003`).
 
-**2) Código a mostrar y explicar:**
-- Abrir [`backend/src/routes/reportes.js`](../backend/src/routes/reportes.js#L6-L10) (10 s): mostrar que el backend no hace queries sueltas para estos reportes, sino que invoca `pkg_reportes.sp_mantenciones_vencidas(:datos)` y `pkg_reportes.sp_frecuencia_conductores(:datos)` recibiendo un `SYS_REFCURSOR`.
-- Abrir [`database/oracle/04_pkg_reportes.sql`](../database/oracle/04_pkg_reportes.sql#L8-L138):
-  - **`RECORD` y `VARRAY`** (líneas 10–17): `t_conductor` (estructura de fila) y `t_ranking IS VARRAY(5) OF t_conductor` (top 5 acotado).
-  - **Cursor explícito manual** (`fn_ranking_conductores`, líneas 46–65): `OPEN` → `LOOP` → `FETCH ... INTO v_fila` → `EXIT WHEN c_conductores%NOTFOUND OR v_ranking.COUNT = v_ranking.LIMIT` → `EXTEND` → `CLOSE`.
-  - **Excepción propia con `PRAGMA EXCEPTION_INIT`** (`e_sin_recorridos`, `-20010`, líneas 19–20 y 67–83) en `sp_mostrar_ranking` (procedimiento sin parámetros que reutiliza `fn_total_recorridos` y `fn_ranking_conductores`).
-  - **Cursor con parámetro y bucles anidados** (`sp_flota_por_empresa`, líneas 86–110): cursor externo `c_empresas` y cursor interno parametrizado `c_buses(p_empresa_id)` para listar la flota y sus viajes por empresa.
-- **Ejecución rápida en SQL Developer:** correr [`database/oracle/demo/5_pkg_reportes.sql`](../database/oracle/demo/5_pkg_reportes.sql) con **F5** (muestra en `DBMS_OUTPUT` el ranking, la flota por empresa y el disparo controlado del error `-20010`). Si pide ver la Parcial 1, también está listo [`database/oracle/demo/6_parcial_1.sql`](../database/oracle/demo/6_parcial_1.sql).
+**En VS Code (1:40):**
+1. [`database/oracle/01_pkg_gestion_terminales.sql`](../database/oracle/01_pkg_gestion_terminales.sql#L7-L165):
+   - Mostrar la encapsulación **Spec vs Body**: privados (`c_dias_aviso`, `fn_licencia_valida`, `fn_hora_slot`) vs públicos con y sin parámetros (`fn_validar_mantencion_bus`, `fn_contar_mantenciones_vencidas`, `sp_registrar_salida_bus`, `sp_reporte_mantenciones_vencidas`).
+   - En `sp_registrar_salida_bus`: valida licencia (`-20001`), mantención (`-20002`), captura `DUP_VAL_ON_INDEX` (`-20006`) y delega el `COMMIT` al llamador.
+2. [`database/oracle/02_triggers_recorridos.sql`](../database/oracle/02_triggers_recorridos.sql#L30-L123):
+   - **Trigger de fila** (`TRG_FILA_SECUENCIA_HORAS`): valida horario del terminal 05:00–23:55 (`-20004`) y entrada < salida (`-20002`); consulta `Horarios` (otra tabla), sin tabla mutante.
+   - **Trigger de sentencia** (`TRG_SENTENCIA_BITACORA`): sin `FOR EACH ROW`, audita una vez por sentencia en `Bitacora_Registro`.
+   - **Trigger compuesto** (`TRG_CT_TRASLAPE_BUS` — `COMPOUND TRIGGER`): fue el que acaba de rechazar el traslape (`-20003`). Guarda las filas en memoria en `AFTER EACH ROW` y consulta `Registro_Recorrido_Bus` en `AFTER STATEMENT` para evitar **`ORA-04091` (tabla mutante)**.
 
 ---
 
-### Bloque D · NoSQL (MongoDB), Comparativa y Cierre — **Javier Cataldo** (~3.5 min)
+### `4:50 – 6:50` · Reportes y PL/SQL Avanzado — **Tomás Herrera** (2:00)
 
-**1) Demo en vivo en la app — Incidencias:**
-- Ir a **Incidencias**, crear una incidencia nueva (mostrar cómo cambian los campos del formulario al cambiar el `tipo`: `atraso` pide `minutos`, `falla_mecanica` pide `componente`, `accidente` pide `lugar` y `lesionados`).
-- Agregar un **seguimiento** a esa incidencia y mostrar que aparece inmediatamente dentro del mismo registro.
+**En la app (0:30):**
+1. Ir a **Reportes** y mostrar ambas tablas en pantalla: **Mantenciones vencidas** y **Viajes / frecuencia por conductor**.
 
-**2) Código a mostrar y explicar:**
-- Abrir [`backend/src/mongo/incidencias.repo.js`](../backend/src/mongo/incidencias.repo.js#L10-L44) y [`database/mongo/crear_coleccion.js`](../database/mongo/crear_coleccion.js#L1-L18):
-  - **Por qué en MongoDB y no en Oracle:**
-    1. `detalle` es **polimórfico** (cambia según `tipo`): en relacional obligaría a muchas columnas nulas o múltiples tablas hijas.
-    2. `seguimientos` es un **arreglo embebido**: siempre se lee junto a la incidencia (sin `JOIN`) y se agrega de forma atómica con `$push` (`agregarSeguimiento`, líneas 33–39).
-  - **Trade-off / límite conocido:** `patente` referencia al bus de Oracle, pero MongoDB no valida claves foráneas contra Oracle; la integridad se cuida con `$jsonSchema` en Mongo + validaciones en la app.
-- **Demo en consola (opcional / si el profesor pide ver CRUD y validaciones de la Parcial 3):**
+**En VS Code (1:30):**
+1. [`backend/src/routes/reportes.js`](../backend/src/routes/reportes.js#L6-L10) (15 s): ambos endpoints llaman a `pkg_reportes` recibiendo un **`SYS_REFCURSOR`**.
+2. [`database/oracle/04_pkg_reportes.sql`](../database/oracle/04_pkg_reportes.sql#L8-L138) (1:15):
+   - **`RECORD` y `VARRAY`** (líneas 10–17): `t_conductor` y `t_ranking IS VARRAY(5) OF t_conductor` (top 5 acotado).
+   - **Cursor explícito** (`fn_ranking_conductores`, líneas 46–65): ciclo manual `OPEN` → `FETCH INTO v_fila` → `EXIT WHEN %NOTFOUND OR COUNT = LIMIT` → `EXTEND` → `CLOSE`.
+   - **Excepción propia con `PRAGMA EXCEPTION_INIT`** (`e_sin_recorridos`, `-20010`, líneas 19–20 y 67–83) en `sp_mostrar_ranking` (sin parámetros).
+   - **Cursor con parámetro y bucles anidados** (`sp_flota_por_empresa`, líneas 86–110): cursor externo `c_empresas` + cursor interno `c_buses(p_empresa_id)`.
+   - **`SYS_REFCURSOR`** (líneas 113–136): `sp_frecuencia_conductores` y `sp_mantenciones_vencidas` que alimentan la vista recién mostrada.
+
+---
+
+### `6:50 – 9:00` · CRUD Completo en MongoDB y Cierre — **Javier Cataldo** (2:10)
+
+**En la app — las 4 operaciones CRUD en vivo (1:00):**
+1. Ir a **Incidencias**.
+2. **CREATE (Crear):** crear una incidencia (mostrar cómo al cambiar el `tipo` cambian los campos del formulario: `atraso` pide `minutos`, `accidente` pide `lugar` y `lesionados`).
+3. **READ (Consultar):** mostrarla listada y aplicar el filtro por estado o patente.
+4. **UPDATE (Actualizar):** agregar un **seguimiento** y cambiar su estado a **cerrada** (o editar descripción).
+5. **DELETE (Eliminar):** eliminar la incidencia de prueba y verificar que desaparece de la lista.
+
+**En VS Code (0:55):**
+1. [`backend/src/mongo/incidencias.repo.js`](../backend/src/mongo/incidencias.repo.js#L10-L44):
+   - Señalar las 4 operaciones recién ejecutadas: `crear` (`insertOne`), `listar`/`buscar` (`find`), `actualizar` (`findOneAndUpdate` con `$set`) + `agregarSeguimiento` (`$push` al arreglo embebido sin reescribir el documento), y `eliminar` (`deleteOne`).
+   - Explicar **por qué MongoDB y no Oracle**: `detalle` es polimórfico (cambia según el tipo, evitando columnas nulas) y `seguimientos` va embebido (se lee sin `JOIN`). Mencionar [`crear_coleccion.js`](../database/mongo/crear_coleccion.js) (`$jsonSchema` + índice por patente y fecha) y el límite conocido (sin FK hacia Oracle).
+
+**Cierre (0:15):**
+- Resumen final: cada motor cumple su fortaleza — Oracle garantiza reglas de negocio e integridad con packages y triggers; MongoDB aporta flexibilidad y documentos embebidos — integrados en una sola aplicación operativa.
+
+---
+
+## Respaldo (solo si el profesor pregunta después de los 10 min)
+
+- **Demos PL/SQL en SQL Developer (`RAFA@localhost:1521/FREEPDB1`, F5 con `ROLLBACK` automático):**
+  - [`database/oracle/demo/2_pkg_gestion_terminales.sql`](../database/oracle/demo/2_pkg_gestion_terminales.sql) (pruebas T1–T10)
+  - [`database/oracle/demo/5_pkg_reportes.sql`](../database/oracle/demo/5_pkg_reportes.sql) (`RECORD`, `VARRAY`, cursores, `-20010`)
+  - [`database/oracle/demo/6_parcial_1.sql`](../database/oracle/demo/6_parcial_1.sql) (reporte mensual Parcial 1)
+- **Pruebas CRUD + validaciones `$jsonSchema` (códigos 121 y 11000) de MongoDB:**
   ```powershell
   docker cp database/mongo/terminal_mongodb_crud.js terminal-mongo:/tmp/
   docker exec terminal-mongo mongosh --quiet --file /tmp/terminal_mongodb_crud.js
   ```
-  Explicar que ejecuta 20 pruebas CRUD sobre `bitacora`, `observaciones_mantenimiento` y `eventos_bus`, incluyendo rechazos esperados por `$jsonSchema` (código `121`) e índice único (código `11000`).
-
-**3) Cierre (20 s):**
-- Resumir el valor de combinar ambos motores: reglas críticas e integridad en Oracle (PL/SQL + triggers) y flexibilidad/historial embebido en MongoDB, todo integrado en una sola aplicación operativa.
 
 ---
 
-## Banco de preguntas probables del profesor (respuestas cortas)
+## Banco de preguntas rápidas (evaluación individual)
 
-| Pregunta | Quién responde | Respuesta clave |
-|---|---|---|
-| **¿Por qué usaron `COMPOUND TRIGGER` en traslape y no un trigger de fila normal?** | Leandro | Porque un trigger `FOR EACH ROW` no puede hacer `SELECT` sobre la misma tabla que está modificando (`Registro_Recorrido_Bus`), lanzaría **`ORA-04091` (tabla mutante)**. El `COMPOUND TRIGGER` guarda las filas en memoria en `AFTER EACH ROW` y consulta la tabla recién en `AFTER STATEMENT`. |
-| **¿Por qué `TRG_FILA_SECUENCIA_HORAS` sí puede hacer `SELECT` siendo de fila?** | Leandro | Porque consulta la tabla **`Horarios`**, no `Registro_Recorrido_Bus`, así que no hay tabla mutante. |
-| **¿Qué diferencia hay entre `TRG_SENTENCIA_BITACORA` y uno de fila?** | Leandro | No lleva `FOR EACH ROW`: si un `UPDATE` modifica 50 filas, el de sentencia se ejecuta **1 sola vez**, ideal para bitácora de operaciones. |
-| **¿Por qué el trigger de login es `BEFORE UPDATE` y no `AFTER UPDATE`?** | Martín | Porque necesita modificar `:NEW.bloqueado` y `:NEW.fecha_bloqueo` antes de que Oracle escriba la fila; en un `AFTER` ya no se pueden alterar los valores `:NEW`. |
-| **¿Por qué `sp_crear_recorrido` no hace `COMMIT` dentro del package?** | Martín | Porque el backend debe insertar también las paradas en MongoDB; si el `COMMIT` ocurriera en Oracle antes, un fallo en Mongo dejaría un recorrido creado a medias sin poder hacer `ROLLBACK`. |
-| **¿Por qué usaron `VARRAY(5)` y no una Nested Table?** | Tomás | Porque el ranking tiene un **límite superior fijo y conocido** (Top 5 conductores) y se recorre siempre denso de `1` a `COUNT`. |
-| **¿Qué pasa si `fn_ranking_conductores` o `sp_mostrar_ranking` corren sin recorridos?** | Tomás | `sp_mostrar_ranking` valida `v_total = 0`, dispara `RAISE e_sin_recorridos` (enlazada con `PRAGMA EXCEPTION_INIT` a `-20010`) y la captura en `EXCEPTION`. |
-| **¿Por qué no pusieron las incidencias en Oracle también?** | Javier | Porque el subdocumento `detalle` cambia de campos según el tipo de incidencia y el historial de `seguimientos` se consulta siempre junto al documento padre; en MongoDB se resuelve con documentos embebidos y `$push` sin `JOIN` ni columnas nulas. |
+| Pregunta del profesor | Respuesta corta y precisa |
+|---|---|
+| **¿Por qué `COMPOUND TRIGGER` en traslape y no un trigger de fila normal?** | Un trigger `FOR EACH ROW` no puede hacer `SELECT` sobre la misma tabla que modifica (`Registro_Recorrido_Bus`), lanza **`ORA-04091` (tabla mutante)**. El `COMPOUND TRIGGER` guarda filas en `AFTER EACH ROW` y consulta recién en `AFTER STATEMENT`. |
+| **¿Por qué `TRG_FILA_SECUENCIA_HORAS` sí hace `SELECT` siendo de fila?** | Porque consulta `Horarios` (otra tabla), no `Registro_Recorrido_Bus`. |
+| **¿Diferencia entre trigger de sentencia y de fila?** | El de sentencia (`TRG_SENTENCIA_BITACORA`) no lleva `FOR EACH ROW`: se ejecuta **1 sola vez por sentencia**, afecte 1 o 1000 filas. |
+| **¿Por qué `TRG_BLOQUEO_LOGIN` es `BEFORE UPDATE`?** | Porque necesita modificar `:NEW.bloqueado` y `:NEW.fecha_bloqueo` antes de que Oracle escriba la fila. |
+| **¿Por qué los packages no hacen `COMMIT` interno?** | Para que el llamador controle la transacción completa; por ejemplo, al crear una ruta, si MongoDB falla al guardar las paradas, Oracle hace `ROLLBACK`. |
+| **¿Por qué `VARRAY(5)` y no Nested Table?** | El ranking tiene un límite superior fijo y conocido (Top 5) y siempre es denso (`1..COUNT`). |
+| **¿Cómo llega el cursor de Oracle al frontend React?** | `PKG_REPORTES` abre un `OUT SYS_REFCURSOR`, `backend/src/db/oracle.js` (`consultarCursor`) lo recorre y devuelve JSON, y `Reportes.jsx` renderiza la tabla. |
+| **¿Por qué incidencias va en MongoDB y no en Oracle?** | `detalle` cambia de esquema según `tipo` (polimorfismo sin columnas nulas) y `seguimientos` se embebe y actualiza con `$push` sin `JOIN`. |
