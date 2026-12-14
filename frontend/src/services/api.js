@@ -39,5 +39,6 @@ export const api = {
   eliminarRuta: (id) => pedir(`/rutas/${id}`, { method: 'DELETE' }),
   conductores: () => pedir('/conductores'),
   crearConductor: (datos) => pedir('/conductores', { method: 'POST', cuerpo: datos }),
+  frecuenciaConductores: () => pedir('/reportes/frecuencia-conductores'),
   mantencionesVencidas: () => pedir('/reportes/mantenciones-vencidas'),
 };

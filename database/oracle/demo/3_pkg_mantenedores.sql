@@ -4,6 +4,7 @@
 -- Los pasos 2, 3 y 5 terminan en error a propósito.
 -- =====================================================================
 SET SERVEROUTPUT ON
+SET AUTOCOMMIT OFF
 
 -- 1) Conductor nuevo con licencia vigente
 BEGIN

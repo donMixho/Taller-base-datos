@@ -197,7 +197,7 @@ for /f "delims=" %%F in ('dir /b /on "%CARPETA_SQL%\*.sql" ^| findstr /v /i /b "
   call :correr_script "%CARPETA_SQL%\%%F"
 )
 
-rem --- Comprobacion final: los dos paquetes deben quedar compilados ---
+rem --- Comprobacion final: los tres paquetes deben quedar compilados ---
 call :sql_verificar > "%TMPSQL%"
 call :correr_script "%TMPSQL%" > "%TMPSQL%.txt"
 findstr /c:"ESQUEMA_OK" "%TMPSQL%.txt" >nul
@@ -345,7 +345,7 @@ exit /b 0
 
 :sql_verificar
 echo set heading off
-echo select case count(*) when 2 then 'ESQUEMA_OK' else 'INCOMPLETO' end from user_objects
+echo select case count(*) when 3 then 'ESQUEMA_OK' else 'INCOMPLETO' end from user_objects
 echo  where object_type = 'PACKAGE BODY' and status = 'VALID'
-echo    and object_name in ('PKG_GESTION_TERMINALES', 'PKG_MANTENEDORES');
+echo    and object_name in ('PKG_GESTION_TERMINALES', 'PKG_MANTENEDORES', 'PKG_REPORTES');
 exit /b 0

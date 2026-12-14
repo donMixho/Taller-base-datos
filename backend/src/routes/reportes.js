@@ -1,19 +1,13 @@
 import { Router } from 'express';
-import { consultar } from '../db/oracle.js';
+import { consultar, consultarCursor } from '../db/oracle.js';
 
 const router = Router();
 
-const VENCIDAS = `
-  SELECT b.patente AS "patente",
-         TO_CHAR(f.fecha_revision, 'YYYY-MM-DD') AS "ultimaMantencion",
-         TRUNC(SYSDATE) - TRUNC(f.fecha_vencimiento) AS "diasVencida"
-    FROM bus b
-    JOIN ficha_mantenimiento f ON f.id = b.ficha_mantenimiento_id
-   WHERE f.fecha_vencimiento < TRUNC(SYSDATE)
-   ORDER BY f.fecha_vencimiento`;
+router.get('/mantenciones-vencidas', async (req, res) =>
+  res.json({ buses: await consultarCursor('BEGIN pkg_reportes.sp_mantenciones_vencidas(:datos); END;') }));
 
-// Pendiente: sp_reporte_mantenciones_vencidas debe devolver un SYS_REFCURSOR.
-router.get('/mantenciones-vencidas', async (req, res) => res.json({ buses: await consultar(VENCIDAS) }));
+router.get('/frecuencia-conductores', async (req, res) =>
+  res.json({ conductores: await consultarCursor('BEGIN pkg_reportes.sp_frecuencia_conductores(:datos); END;') }));
 
 // Cifras del inicio. "Por vencer" = dentro de los próximos 60 días, para alcanzar a programar.
 const POR_VENCER = 'BETWEEN TRUNC(SYSDATE) AND TRUNC(SYSDATE) + 60';
@@ -30,10 +24,5 @@ const INDICADORES = `
     FROM dual`;
 
 router.get('/indicadores', async (req, res) => res.json((await consultar(INDICADORES))[0]));
-
-// Pendiente: cursores explícitos, RECORD y VARRAY.
-router.get('/frecuencia-conductores', (req, res) => {
-  res.status(501).json({ mensaje: 'Reporte pendiente.' });
-});
 
 export default router;

@@ -1,6 +1,6 @@
 -- =====================================================================
 -- DEMO 1 · Compilación de paquetes y triggers
--- No cambia datos. El código fuente está en la carpeta de arriba (01, 02, 03 y 05).
+-- No cambia datos. El código fuente está en la carpeta de arriba (01 a 05).
 -- =====================================================================
 SET SERVEROUTPUT ON
 
@@ -9,10 +9,12 @@ ALTER PACKAGE pkg_gestion_terminales COMPILE SPECIFICATION;
 ALTER PACKAGE pkg_gestion_terminales COMPILE BODY;
 ALTER PACKAGE pkg_mantenedores COMPILE SPECIFICATION;
 ALTER PACKAGE pkg_mantenedores COMPILE BODY;
+ALTER PACKAGE pkg_reportes COMPILE SPECIFICATION;
+ALTER PACKAGE pkg_reportes COMPILE BODY;
 
-ALTER TRIGGER trg_valida_horario_recorrido COMPILE;
-ALTER TRIGGER trg_valida_traslape_recorrido COMPILE;
-ALTER TRIGGER trg_auditoria_recorrido_sent COMPILE;
+ALTER TRIGGER trg_fila_secuencia_horas COMPILE;
+ALTER TRIGGER trg_ct_traslape_bus COMPILE;
+ALTER TRIGGER trg_sentencia_bitacora COMPILE;
 ALTER TRIGGER trg_bloqueo_login COMPILE;
 
 -- 2) Estado: todos deben salir VALID

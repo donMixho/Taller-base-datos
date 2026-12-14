@@ -42,5 +42,7 @@ test('logout invalida el token aunque la cookie siga copiada', () => {
 
 test('traduce errores de Oracle', () => {
   assert.equal(traducirError({ errorNum: 20003 }).status, 409);
+  assert.match(traducirError({ errorNum: 20002, message: 'ORA-20002: RN-002: mantencion vencida' }).mensaje, /mantención/);
+  assert.match(traducirError({ errorNum: 20002, message: 'ORA-20002: La hora de entrada' }).mensaje, /hora/);
   assert.equal(traducirError(new Error('otro')).status, 500);
 });

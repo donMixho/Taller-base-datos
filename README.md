@@ -20,6 +20,8 @@ flowchart LR
   SAL -->|pkg_gestion_terminales.sp_registrar_salida_bus| O3[(Oracle · REGISTRO_RECORRIDO_BUS)]
   INC --> M2[(MongoDB · incidencias)]
   INI -->|consultas| O4[(Oracle)]
+  MENU --> REP[Reportes]
+  REP -->|pkg_reportes| O5[(Oracle)]
 ```
 
 **Quién valida qué**
@@ -30,14 +32,14 @@ flowchart LR
 | Registrar conductor | `sp_registrar_conductor`: licencia vencida (-20007), RUT repetido (-20008) | 422 / 409 |
 | Crear ruta | `sp_crear_recorrido`: destino repetido (-20009). Luego se guardan las paradas en Mongo. Si Mongo falla, Oracle hace ROLLBACK | 409 |
 | Borrar ruta | Se borra el recorrido en Oracle y la ruta en Mongo en una sola transacción | 409 si el destino ya tiene salidas (ORA-02292) |
-| Registrar salida | `sp_registrar_salida_bus`: licencia (-20001), horario (-20002, -20003), mantención (-20004) | 422 / 409 |
+| Registrar salida | `sp_registrar_salida_bus`: licencia (-20001) y mantención (-20002). Triggers: orden de las horas (-20002), traslape (-20003) y horario del terminal, 05:00 a 23:55 (-20004) | 422 / 409 |
 
 Las salidas toman su ID de la secuencia `seq_registro_recorrido_bus`.
 Las incidencias no pasan por Oracle: viven solo en MongoDB.
 
 ## Evidencias
 
-Capturas de la app y de los scripts de `database/oracle/demo/`, tomadas el 14-12-2026 sobre una copia temporal
+Capturas de la app y de los scripts de `database/`, tomadas el 14-12-2026 sobre una copia temporal
 de la base con los datos de ejemplo. Haz clic en cada sección para verlas.
 
 ![Inicio: salidas del día, incidencias y mantenciones](evidencias-capturas/09-inicio.png)
@@ -86,11 +88,24 @@ de la base con los datos de ejemplo. Haz clic en cada sección para verlas.
 </details>
 
 <details>
-<summary><b>Incidencias (MongoDB)</b></summary>
+<summary><b>MongoDB</b></summary>
 
 **Incidencia con su seguimiento**
 
 ![Incidencia con su seguimiento](evidencias-capturas/08-incidencia.png)
+
+**Parcial 3: pruebas CRUD y validaciones de MongoDB**
+
+![Parcial 3: pruebas CRUD y validaciones de MongoDB](evidencias-capturas/17-mongodb-crud.png)
+
+</details>
+
+<details>
+<summary><b>Reportes</b></summary>
+
+**Mantenciones vencidas y viajes por conductor, con PKG_REPORTES**
+
+![Mantenciones vencidas y viajes por conductor, con PKG_REPORTES](evidencias-capturas/14-reportes.png)
 
 </details>
 
@@ -101,9 +116,9 @@ de la base con los datos de ejemplo. Haz clic en cada sección para verlas.
 
 ![Compilación de paquetes y triggers](evidencias-capturas/10-plsql-compilacion.png)
 
-**Salida correcta y errores controlados**
+**Parcial 2: pruebas T1 a T10 del package y los triggers**
 
-![Salida correcta y errores controlados](evidencias-capturas/11-plsql-salidas.png)
+![Parcial 2: pruebas T1 a T10 del package y los triggers](evidencias-capturas/11-plsql-salidas.png)
 
 **Conductores y recorridos**
 
@@ -112,6 +127,14 @@ de la base con los datos de ejemplo. Haz clic en cada sección para verlas.
 **Bloqueo, desbloqueo y bitácora**
 
 ![Bloqueo, desbloqueo y bitácora](evidencias-capturas/13-plsql-login.png)
+
+**RECORD, VARRAY, cursores y bucles anidados**
+
+![RECORD, VARRAY, cursores y bucles anidados](evidencias-capturas/15-plsql-reportes.png)
+
+**Parcial 1: reporte mensual con cursores anidados, VARRAY y excepciones**
+
+![Parcial 1: reporte mensual con cursores anidados, VARRAY y excepciones](evidencias-capturas/16-plsql-parcial-1.png)
 
 </details>
 
@@ -158,6 +181,8 @@ Para desbloquear: `npm run usuario -- desbloquear gestor`.
 | Validaciones y reglas | `backend/src/services/` |
 | Paquetes y triggers de Oracle | `database/oracle/` |
 | Demostración en vivo de PL/SQL | `database/oracle/demo/` |
+| Scripts de MongoDB | `database/mongo/` |
+| Informes de las entregas | `docs/` |
 | Rutas e incidencias en Mongo | `backend/src/mongo/` y `database/mongo/` |
 | Claves y direcciones | `.env` (no se sube a Git) |
 

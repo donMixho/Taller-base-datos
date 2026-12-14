@@ -3,8 +3,33 @@ import TablaMantenciones from '../components/TablaMantenciones.jsx';
 import { api } from '../services/api.js';
 import { useDatos } from '../services/useDatos.js';
 
+const fechaCorta = (iso) => (iso ? iso.split('-').reverse().join('-') : 'Sin viajes');
+
+function TablaFrecuencia({ conductores }) {
+  if (!conductores.length) return <p className="vacio">No hay conductores registrados.</p>;
+  return (
+    <div className="tabla">
+      <table>
+        <thead>
+          <tr><th>Conductor</th><th>Último viaje</th><th className="num">Viajes</th></tr>
+        </thead>
+        <tbody>
+          {conductores.map((c) => (
+            <tr key={c.rut}>
+              <td data-titulo="Conductor">{c.nombre}</td>
+              <td data-titulo="Último viaje">{fechaCorta(c.ultimoViaje)}</td>
+              <td className="num" data-titulo="Viajes">{c.viajes}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function Reportes() {
   const mantenciones = useDatos(api.mantencionesVencidas);
+  const frecuencia = useDatos(api.frecuenciaConductores);
   return (
     <>
       <header className="cabecera">
@@ -21,7 +46,7 @@ export default function Reportes() {
 
       <section>
         <h2>Frecuencia de viajes por conductor</h2>
-        <p className="vacio">Aún no está disponible. Se activará cuando el reporte exista en Oracle.</p>
+        <Estado {...frecuencia}>{() => <TablaFrecuencia conductores={frecuencia.datos.conductores} />}</Estado>
       </section>
     </>
   );

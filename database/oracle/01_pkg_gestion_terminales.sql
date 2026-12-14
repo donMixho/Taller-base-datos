@@ -1,29 +1,31 @@
 -- =====================================================================
--- 01 · PKG_GESTION_TERMINALES: registra la salida de un bus
--- Valida licencia (-20001), mantención (-20004), conductor (-20005) e ID (-20006).
--- Especificación primero (lo público), cuerpo después (la implementación).
+-- 01 · PKG_GESTION_TERMINALES (versión de la Parcial 2)
+-- Licencia (-20001), mantención (-20002, RN-002), horario inexistente (-20005), ID repetido (-20006).
+-- No hace COMMIT: la transacción la controla quien lo llama.
 -- =====================================================================
 
 CREATE OR REPLACE PACKAGE pkg_gestion_terminales IS
-    -- Declaracion de variables globales o excepciones
-    e_licencia_invalida EXCEPTION;
-    PRAGMA EXCEPTION_INIT(e_licencia_invalida, -20001);
-
-    -- Funcion para validar si el bus tiene su mantenimiento al dia
+    -- Funcion CON parametros
     FUNCTION fn_validar_mantencion_bus(p_patente IN VARCHAR2) RETURN NUMBER;
 
-    -- Procedimiento para registrar la salida de un bus
+    -- Funcion SIN parametros
+    FUNCTION fn_contar_mantenciones_vencidas RETURN NUMBER;
+
+    -- Procedimiento CON parametros
     PROCEDURE sp_registrar_salida_bus(
-        p_id IN NUMBER,
-        p_fecha IN DATE,
-        p_rut IN VARCHAR2,
-        p_patente IN VARCHAR2,
+        p_id           IN NUMBER,
+        p_fecha        IN DATE,
+        p_rut          IN VARCHAR2,
+        p_patente      IN VARCHAR2,
         p_recorrido_id IN NUMBER,
-        p_carril_ent IN NUMBER,
-        p_carril_sal IN NUMBER,
-        p_horario_ent IN NUMBER,
-        p_horario_sal IN NUMBER
+        p_carril_ent   IN NUMBER,
+        p_carril_sal   IN NUMBER,
+        p_horario_ent  IN NUMBER,
+        p_horario_sal  IN NUMBER
     );
+
+    -- Procedimiento SIN parametros (proceso masivo: recorre todos los buses)
+    PROCEDURE sp_reporte_mantenciones_vencidas;
 END pkg_gestion_terminales;
 /
 
@@ -31,117 +33,133 @@ SHOW ERRORS
 
 CREATE OR REPLACE PACKAGE BODY pkg_gestion_terminales IS
 
-    FUNCTION fn_validar_mantencion_bus(p_patente IN VARCHAR2) RETURN NUMBER IS
-        v_fecha_vencimiento DATE;
-    BEGIN
-        SELECT fm.Fecha_Vencimiento
-        INTO v_fecha_vencimiento
-        FROM Bus b
-        JOIN Ficha_Mantenimiento fm ON b.Ficha_Mantenimiento_ID = fm.ID
-        WHERE b.Patente = p_patente;
+    -- PRIVADO: constante interna (no visible fuera del package)
+    c_dias_aviso CONSTANT NUMBER := 30;
 
-        IF v_fecha_vencimiento >= TRUNC(SYSDATE) THEN
-            RETURN 1; -- Verdadero (Valido)
-        ELSE
-            RETURN 0; -- Falso (Vencido)
+    -- PRIVADO: valida licencia activa y no vencida. 1 = valida, 0 = invalida
+    FUNCTION fn_licencia_valida(p_rut IN VARCHAR2) RETURN NUMBER IS
+        v_activa NUMBER;
+        v_venc   DATE;
+    BEGIN
+        SELECT lc.estaActiva, lc.Fecha_Vencimiento
+          INTO v_activa, v_venc
+          FROM Datos_Conductor dc
+          JOIN Licencias_Conductor lc ON dc.Licencias_Conductor_ID = lc.ID
+         WHERE dc.RUT = p_rut;
+
+        IF v_activa = 1 AND v_venc >= TRUNC(SYSDATE) THEN
+            RETURN 1;
         END IF;
+        RETURN 0;
     EXCEPTION
         WHEN NO_DATA_FOUND THEN
-            RETURN 0;
+            RETURN 0;               -- conductor inexistente = no habilitado
+    END fn_licencia_valida;
+
+    -- PRIVADO: convierte (fecha + ID de Horarios) en un DATE real
+    FUNCTION fn_hora_slot(p_fecha IN DATE, p_horario_id IN NUMBER) RETURN DATE IS
+        v_slot Horarios.Hora_Slot%TYPE;
+    BEGIN
+        SELECT Hora_Slot INTO v_slot FROM Horarios WHERE ID = p_horario_id;
+        RETURN TO_DATE(TO_CHAR(p_fecha, 'YYYY-MM-DD') || ' ' || v_slot, 'YYYY-MM-DD HH24:MI');
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RAISE_APPLICATION_ERROR(-20005, 'Horario inexistente: ' || p_horario_id);
+    END fn_hora_slot;
+
+    -- PUBLICA
+    FUNCTION fn_validar_mantencion_bus(p_patente IN VARCHAR2) RETURN NUMBER IS
+        v_venc DATE;
+    BEGIN
+        SELECT fm.Fecha_Vencimiento
+          INTO v_venc
+          FROM Bus b
+          JOIN Ficha_Mantenimiento fm ON b.Ficha_Mantenimiento_ID = fm.ID
+         WHERE b.Patente = p_patente;
+
+        IF v_venc >= TRUNC(SYSDATE) THEN
+            RETURN 1;
+        END IF;
+        RETURN 0;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RETURN 0;               -- bus inexistente = no apto
     END fn_validar_mantencion_bus;
 
-
-    -- Funcion privada: solo existe en el body, no se puede llamar desde fuera
-    FUNCTION fn_contar_recorridos_dia(
-        p_patente IN VARCHAR2,
-        p_fecha IN DATE
-    ) RETURN NUMBER IS
+    -- PUBLICA (sin parametros)
+    FUNCTION fn_contar_mantenciones_vencidas RETURN NUMBER IS
         v_total NUMBER;
     BEGIN
         SELECT COUNT(*)
-        INTO v_total
-        FROM Registro_Recorrido_Bus
-        WHERE Bus_Patente = p_patente
-          AND Fecha_Recorrido >= TRUNC(p_fecha)
-          AND Fecha_Recorrido < TRUNC(p_fecha) + 1;
-
+          INTO v_total
+          FROM Bus b
+          JOIN Ficha_Mantenimiento fm ON b.Ficha_Mantenimiento_ID = fm.ID
+         WHERE fm.Fecha_Vencimiento < TRUNC(SYSDATE);
         RETURN v_total;
-    END fn_contar_recorridos_dia;
+    END fn_contar_mantenciones_vencidas;
 
-
+    -- PUBLICA
     PROCEDURE sp_registrar_salida_bus(
-        p_id IN NUMBER,
-        p_fecha IN DATE,
-        p_rut IN VARCHAR2,
-        p_patente IN VARCHAR2,
+        p_id           IN NUMBER,
+        p_fecha        IN DATE,
+        p_rut          IN VARCHAR2,
+        p_patente      IN VARCHAR2,
         p_recorrido_id IN NUMBER,
-        p_carril_ent IN NUMBER,
-        p_carril_sal IN NUMBER,
-        p_horario_ent IN NUMBER,
-        p_horario_sal IN NUMBER
+        p_carril_ent   IN NUMBER,
+        p_carril_sal   IN NUMBER,
+        p_horario_ent  IN NUMBER,
+        p_horario_sal  IN NUMBER
     ) IS
-        v_licencia_activa NUMBER(1);
-        v_licencia_vencimiento DATE;
-        v_mantencion_valida NUMBER;
-        v_recorridos_dia NUMBER;
-        e_mantencion_vencida EXCEPTION;
-        PRAGMA EXCEPTION_INIT(e_mantencion_vencida, -20004);
+        v_hora_entrada DATE;
+        v_hora_salida  DATE;
     BEGIN
-        -- 1. Validar conductor (Excepcion predefinida NO_DATA_FOUND se dispararia sola si no existe)
-        SELECT lc.estaActiva, lc.Fecha_Vencimiento
-        INTO v_licencia_activa, v_licencia_vencimiento
-        FROM Datos_Conductor dc
-        JOIN Licencias_Conductor lc ON dc.Licencias_Conductor_ID = lc.ID
-        WHERE dc.RUT = p_rut;
-
-        IF v_licencia_activa = 0 OR v_licencia_vencimiento < TRUNC(SYSDATE) THEN
-            RAISE e_licencia_invalida;
+        -- RN-001: licencia del conductor (usa funcion PRIVADA)
+        IF fn_licencia_valida(p_rut) = 0 THEN
+            RAISE_APPLICATION_ERROR(-20001, 'RN-001: licencia invalida o vencida para ' || p_rut);
         END IF;
 
-        -- 2. Validar mantencion del bus mediante la funcion
-        v_mantencion_valida := fn_validar_mantencion_bus(p_patente);
-        IF v_mantencion_valida = 0 THEN
-            RAISE_APPLICATION_ERROR(-20004, 'La ficha de mantencion del bus se encuentra vencida o el bus no existe.');
+        -- RN-002: mantencion del bus (usa funcion PUBLICA)
+        IF fn_validar_mantencion_bus(p_patente) = 0 THEN
+            RAISE_APPLICATION_ERROR(-20002, 'RN-002: mantencion vencida o bus inexistente: ' || p_patente);
         END IF;
 
-        -- 3. Insertar registro
+        -- Evaluar las horas en contexto PL/SQL antes del INSERT (evita error PLS-00231)
+        v_hora_entrada := fn_hora_slot(p_fecha, p_horario_ent);
+        v_hora_salida  := fn_hora_slot(p_fecha, p_horario_sal);
+
         INSERT INTO Registro_Recorrido_Bus (
             ID, Hora_Ejecucion_Entrada, Hora_Ejecucion_Salida, Fecha_Recorrido,
             Datos_Conductor_RUT, Carril_Entrada_ID, Carril_Salida_ID,
             Recorridos_ID, Horario_Entrada_ID, Horario_Salida_ID, Bus_Patente
         ) VALUES (
-            p_id, p_fecha + ((p_horario_ent - 1) / 288), p_fecha + ((p_horario_sal - 1) / 288), p_fecha,
-            p_rut, p_carril_ent, p_carril_sal, p_recorrido_id, p_horario_ent, p_horario_sal, p_patente
+            p_id, v_hora_entrada, v_hora_salida, TRUNC(p_fecha),
+            p_rut, p_carril_ent, p_carril_sal,
+            p_recorrido_id, p_horario_ent, p_horario_sal, p_patente
         );
 
-        -- Incluye el recorrido recien insertado
-        v_recorridos_dia := fn_contar_recorridos_dia(p_patente, p_fecha);
-
-        COMMIT;
-        DBMS_OUTPUT.PUT_LINE('Recorrido registrado exitosamente.');
-        DBMS_OUTPUT.PUT_LINE('Recorridos del bus en la fecha: ' || v_recorridos_dia);
-
+        DBMS_OUTPUT.PUT_LINE('OK: recorrido ' || p_id || ' registrado para bus ' || p_patente);
+        -- Sin COMMIT: la transaccion la controla quien llama.
     EXCEPTION
-        WHEN e_licencia_invalida THEN
-            ROLLBACK;
-            DBMS_OUTPUT.PUT_LINE('Error: La licencia del conductor esta vencida o inhabilitada.');
-            RAISE_APPLICATION_ERROR(-20001, 'La licencia del conductor esta vencida o inhabilitada.');
-        WHEN e_mantencion_vencida THEN
-            ROLLBACK;
-            RAISE;
         WHEN DUP_VAL_ON_INDEX THEN
-            ROLLBACK;
-            DBMS_OUTPUT.PUT_LINE('Error: El ID del registro ya existe.');
-            RAISE_APPLICATION_ERROR(-20006, 'Ya existe un registro con ese ID.');
-        WHEN NO_DATA_FOUND THEN
-            ROLLBACK;
-            DBMS_OUTPUT.PUT_LINE('Error: No se encontro un conductor con licencia para el RUT indicado.');
-            RAISE_APPLICATION_ERROR(-20005, 'No se encontro un conductor con licencia para el RUT indicado.');
-        WHEN OTHERS THEN
-            ROLLBACK;
-            DBMS_OUTPUT.PUT_LINE('Error inesperado: ' || SQLERRM);
-            RAISE;
+            RAISE_APPLICATION_ERROR(-20006, 'El ID de registro ' || p_id || ' ya existe.');
     END sp_registrar_salida_bus;
+
+    -- PUBLICA (sin parametros, proceso masivo)
+    PROCEDURE sp_reporte_mantenciones_vencidas IS
+        v_n NUMBER := 0;
+    BEGIN
+        FOR r IN (SELECT b.Patente, fm.Fecha_Vencimiento
+                    FROM Bus b
+                    JOIN Ficha_Mantenimiento fm ON b.Ficha_Mantenimiento_ID = fm.ID
+                   WHERE fm.Fecha_Vencimiento < TRUNC(SYSDATE) + c_dias_aviso
+                   ORDER BY fm.Fecha_Vencimiento) LOOP
+            v_n := v_n + 1;
+            DBMS_OUTPUT.PUT_LINE(r.Patente || ' vence/vencio el ' || TO_CHAR(r.Fecha_Vencimiento, 'DD/MM/YYYY'));
+        END LOOP;
+        IF v_n = 0 THEN
+            DBMS_OUTPUT.PUT_LINE('Ningun bus vencido ni por vencer en ' || c_dias_aviso || ' dias.');
+        END IF;
+    END sp_reporte_mantenciones_vencidas;
 
 END pkg_gestion_terminales;
 /

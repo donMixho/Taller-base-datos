@@ -2,6 +2,7 @@
 -- DEMO 4 · TRG_BLOQUEO_LOGIN: bloqueo al 3.er intento fallido
 -- El ROLLBACK final deshace todo.
 -- =====================================================================
+SET AUTOCOMMIT OFF
 
 -- 1) Usuario de prueba
 INSERT INTO usuario_sistema (nombre, clave_hash) VALUES ('demo_login', 'x:y');

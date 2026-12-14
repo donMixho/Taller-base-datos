@@ -61,13 +61,14 @@ router.post('/', async (req, res) => {
       id, fecha: d.fecha, rut: d.rutConductor, patente: d.patente, recorrido: d.idRecorrido,
       andenEntrada: d.andenEntrada, andenSalida: d.andenSalida, horarioEntrada, horarioSalida,
     };
-    // El procedimiento valida licencia y mantención, y hace COMMIT o ROLLBACK.
+    // El procedimiento valida licencia y mantención. La app confirma: sin commit, close() deshace.
     await conexion.execute(
       `BEGIN pkg_gestion_terminales.sp_registrar_salida_bus(
          :id, TO_DATE(:fecha, 'YYYY-MM-DD'), :rut, :patente, :recorrido,
          :andenEntrada, :andenSalida, :horarioEntrada, :horarioSalida); END;`,
       datos,
     );
+    await conexion.commit();
     res.status(201).json({ id });
   } finally {
     await conexion.close();

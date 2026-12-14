@@ -26,3 +26,23 @@ export async function consultar(sql) {
     await conexion.close();
   }
 }
+
+// Ejecuta un procedimiento que devuelve un SYS_REFCURSOR en :datos.
+export async function consultarCursor(plsql) {
+  const conexion = await obtenerConexion();
+  try {
+    const { default: oracledb } = await import('oracledb');
+    const { outBinds } = await conexion.execute(
+      plsql,
+      { datos: { dir: oracledb.BIND_OUT, type: oracledb.CURSOR } },
+      { outFormat: oracledb.OUT_FORMAT_OBJECT },
+    );
+    try {
+      return await outBinds.datos.getRows();
+    } finally {
+      await outBinds.datos.close();
+    }
+  } finally {
+    await conexion.close();
+  }
+}
