@@ -58,7 +58,7 @@ function FormularioSalida({ alGuardar }) {
                 {etiqueta}
                 <select name={nombre} required defaultValue="">
                   <option value="" disabled>Elegir…</option>
-                  {opciones.datos[lista].map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}
+                  {opciones.datos[lista].map((o) => <option key={o.valor} value={o.valor} disabled={o.bloqueado === 1}>{o.nombre}</option>)}
                 </select>
                 {error(nombre)}
               </label>

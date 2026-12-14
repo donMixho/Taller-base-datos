@@ -32,7 +32,7 @@ export default function Rutas() {
       form.reset();
       setParadas([]);
       setElegida(ruta);
-      setExito('Ruta guardada.');
+      setExito(`Ruta guardada. «${ruta.destino}» ya aparece como destino al registrar una salida.`);
       await cargar();
     } catch (err) {
       setAviso(Object.values(err.errores ?? {})[0] ?? err.message);
@@ -54,7 +54,7 @@ export default function Rutas() {
       <header className="cabecera">
         <div>
           <h1>Rutas</h1>
-          <p>Origen, paradas y destino de cada recorrido</p>
+          <p>Cada ruta nueva crea su destino en Oracle para poder asignarle salidas</p>
         </div>
       </header>
 

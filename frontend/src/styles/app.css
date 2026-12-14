@@ -177,3 +177,10 @@ section > .vacio { padding: 1.5rem; border: 1px dashed var(--color-control); bor
   .tabla td::before { content: attr(data-titulo); font-weight: 600; color: var(--color-texto-secundario); text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Estado de la licencia en la lista de conductores */
+.estado-licencia { font-weight: 600; text-transform: capitalize; }
+.estado-licencia.vigente { color: var(--color-exito); }
+.estado-licencia.por-vencer { color: color-mix(in srgb, var(--color-accion) 65%, black); }
+.estado-licencia.vencida,
+.estado-licencia.inhabilitada { color: var(--color-error); }

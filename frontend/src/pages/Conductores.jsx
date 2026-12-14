@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../services/api.js';
-import { conFormato, formatoCorreo, formatoNombre, formatoRut } from '../services/formato.js';
+import { conFormato, formatoNombre, formatoRut } from '../services/formato.js';
 
+const hoy = () => new Date().toLocaleDateString('en-CA');
 const CAMPOS = [
-  ['rut', 'RUT', formatoRut, { placeholder: '12.345.678-5' }],
-  ['nombre', 'Nombre y apellido', formatoNombre, { autoCapitalize: 'words' }],
-  ['correo', 'Correo', formatoCorreo, { inputMode: 'email', placeholder: 'nombre@dominio.cl' }],
+  ['rut', 'RUT', { placeholder: '12.345.678-5', ...conFormato(formatoRut) }],
+  ['nombres', 'Nombres', { autoCapitalize: 'words', maxLength: 40, ...conFormato(formatoNombre) }],
+  ['apellido', 'Apellido paterno', { autoCapitalize: 'words', maxLength: 40, ...conFormato(formatoNombre) }],
+  ['venceLicencia', 'Vencimiento de la licencia', { type: 'date', min: hoy() }],
 ];
+const fechaCorta = (iso) => iso.split('-').reverse().join('-');
 
 export default function Conductores() {
   const [lista, setLista] = useState([]);
@@ -29,7 +32,7 @@ export default function Conductores() {
     try {
       await api.crearConductor(Object.fromEntries(new FormData(form)));
       form.reset();
-      setExito('Conductor registrado.');
+      setExito('Conductor registrado. Ya aparece al registrar una salida.');
       await cargar();
     } catch (err) {
       setErrores(err.errores ?? {});
@@ -42,7 +45,7 @@ export default function Conductores() {
       <header className="cabecera">
         <div>
           <h1>Conductores</h1>
-          <p>Se guardan solo mientras el servidor esté encendido, hasta conectar Oracle</p>
+          <p>Registrados en Oracle. Solo los que tienen licencia vigente pueden salir en un recorrido</p>
         </div>
       </header>
 
@@ -54,13 +57,14 @@ export default function Conductores() {
           ) : (
             <div className="tabla">
               <table>
-                <thead><tr><th>Nombre</th><th>RUT</th><th>Correo</th></tr></thead>
+                <thead><tr><th>Nombre</th><th>RUT</th><th>Licencia vence</th><th>Estado</th></tr></thead>
                 <tbody>
                   {lista.map((c) => (
                     <tr key={c.rut}>
                       <td data-titulo="Nombre">{c.nombre}</td>
                       <td data-titulo="RUT">{formatoRut(c.rut)}</td>
-                      <td data-titulo="Correo">{c.correo}</td>
+                      <td data-titulo="Licencia vence">{fechaCorta(c.venceLicencia)}</td>
+                      <td data-titulo="Estado"><span className={`estado-licencia ${c.estado.replace(' ', '-')}`}>{c.estado}</span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -71,10 +75,10 @@ export default function Conductores() {
 
         <form className="panel" onSubmit={registrar}>
           <h2>Registrar conductor</h2>
-          {CAMPOS.map(([nombre, etiqueta, formato, extra]) => (
+          {CAMPOS.map(([nombre, etiqueta, extra]) => (
             <label key={nombre}>
               {etiqueta}
-              <input name={nombre} required aria-invalid={Boolean(errores[nombre])} {...extra} {...conFormato(formato)} />
+              <input name={nombre} required aria-invalid={Boolean(errores[nombre])} {...extra} />
               {errores[nombre] && <span className="error-campo">{errores[nombre]}</span>}
             </label>
           ))}

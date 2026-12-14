@@ -34,12 +34,12 @@ test('la salida informa todos los campos malos a la vez', () => {
   }
 });
 
-test('nombre con mayúscula después de cada espacio y correo en minúsculas', () => {
-  const c = validarConductor({ rut: '11.111.111-1', nombre: '  juan  pÉREZ soto ', correo: 'Juan@Correo.CL' });
-  assert.deepEqual(c, { rut: '11111111-1', nombre: 'Juan Pérez Soto', correo: 'juan@correo.cl' });
+test('conductor: nombres y apellido con mayúscula, licencia vigente', () => {
+  const c = validarConductor({ rut: '11.111.111-1', nombres: '  juan  pablo ', apellido: 'pÉREZ', venceLicencia: '2099-01-31' });
+  assert.deepEqual(c, { rut: '11111111-1', nombres: 'Juan Pablo', apellido: 'Pérez', venceLicencia: '2099-01-31' });
   assert.throws(
-    () => validarConductor({ rut: '11111111-1', nombre: 'Juan2', correo: 'a@b' }),
-    (e) => Object.keys(e.errores).join() === 'nombre,correo',
+    () => validarConductor({ rut: '11111111-1', nombres: 'Juan2', apellido: 'Soto', venceLicencia: '2000-01-01' }),
+    (e) => Object.keys(e.errores).join() === 'nombres,venceLicencia',
   );
 });
 

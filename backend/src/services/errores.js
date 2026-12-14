@@ -8,10 +8,20 @@ const ERRORES_ORACLE = {
   20004: [422, 'El bus tiene la mantención vencida o no existe.'],
   20005: [404, 'No se encontró un conductor con licencia para ese RUT.'],
   20006: [409, 'Ya existe un registro con ese ID. Vuelve a intentarlo.'],
+  20007: [422, 'No se puede registrar un conductor con la licencia vencida.'],
+  20008: [409, 'Ya existe un conductor con ese RUT.'],
+  20009: [409, 'Ya existe un recorrido hacia ese destino.'],
+  942: [503, 'Falta una tabla en Oracle. Ejecuta database/oracle/05_login_conductores_rutas.sql.'],
+  4063: [503, 'Un package de Oracle tiene errores. Recompílalo en SQL Developer.'],
+  6550: [503, 'Falta un package en Oracle. Ejecuta database/oracle/05_login_conductores_rutas.sql.'],
+  1400: [422, 'Oracle pide un dato obligatorio que el formulario no envía. Revisa la consulta 0 del script 05.'],
 };
 
 export function traducirError(err) {
   if (err instanceof DatosInvalidos) return { status: 400, mensaje: err.message, errores: err.errores };
+  if (err?.message?.startsWith('NJS-') || err?.errorNum === 12541 || err?.errorNum === 12514) {
+    return { status: 503, mensaje: 'No hay conexión con Oracle. Revisa que oracle-docker esté encendido.' };
+  }
   if (['MongoServerSelectionError', 'MongoNetworkError'].includes(err?.name)) {
     return { status: 503, mensaje: 'No hay conexión con MongoDB. Revisa que esté encendido.' };
   }

@@ -12,12 +12,15 @@ if not exist ".env" (
   echo Se creo .env a partir de .env.example
 )
 
-rem --- El backend no arranca sin usuario y clave de desarrollo ---
+rem --- En modo dev el backend no arranca sin usuario y clave de desarrollo ---
+findstr /r /c:"^AUTH_MODE=oracle" ".env" >nul
+if not errorlevel 1 goto dependencias
 findstr /r /c:"^DEV_USER=." ".env" >nul
 if errorlevel 1 goto sin_clave
 findstr /r /c:"^DEV_PASSWORD=." ".env" >nul
 if errorlevel 1 goto sin_clave
 
+:dependencias
 rem --- Dependencias (solo la primera vez) ---
 for %%D in (backend frontend) do (
   if not exist "%%D\node_modules" (
@@ -78,7 +81,8 @@ exit /b 1
 start "" http://localhost:5173
 echo.
 echo App abierta en http://localhost:5173
-echo Usuario y clave: DEV_USER y DEV_PASSWORD del archivo .env
+echo Usuario: el creado con "npm run usuario -- crear NOMBRE" (AUTH_MODE=oracle)
+echo          o DEV_USER y DEV_PASSWORD del .env (AUTH_MODE=dev)
 echo Para apagar: cierra las ventanas de Backend y Frontend.
 echo.
 pause

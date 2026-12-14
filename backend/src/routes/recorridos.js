@@ -22,8 +22,16 @@ const LISTAR = `
 // Listas para elegir en el formulario, así nadie escribe IDs internos.
 const OPCIONES = {
   buses: `SELECT patente AS "valor", patente AS "nombre" FROM bus ORDER BY patente`,
-  conductores: `SELECT rut AS "valor", nombres || ' ' || apellido_paterno AS "nombre"
-                  FROM datos_conductor ORDER BY nombres`,
+  // Los conductores con licencia vencida o inhabilitada se muestran, pero no se pueden elegir.
+  conductores: `SELECT c.rut AS "valor",
+                       c.nombres || ' ' || c.apellido_paterno ||
+                       CASE WHEN l.estaactiva = 0 OR l.fecha_vencimiento < TRUNC(SYSDATE)
+                            THEN ' (licencia no vigente)' END AS "nombre",
+                       CASE WHEN l.estaactiva = 0 OR l.fecha_vencimiento < TRUNC(SYSDATE)
+                            THEN 1 ELSE 0 END AS "bloqueado"
+                  FROM datos_conductor c
+                  JOIN licencias_conductor l ON l.id = c.licencias_conductor_id
+                 ORDER BY c.nombres`,
   destinos: `SELECT id AS "valor", REGEXP_REPLACE(nombre_recorrido, '^Terminal-', '') AS "nombre"
                FROM recorridos ORDER BY 2`,
   andenes: `SELECT id AS "valor", identificado_carril AS "nombre" FROM carril_terminal ORDER BY id`,

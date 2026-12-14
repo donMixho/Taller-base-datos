@@ -121,8 +121,30 @@ export function validarSalida(cuerpo) {
   return datos;
 }
 
+// Nombres o apellido sueltos ("María José", "De La Fuente"): solo letras, máx. 40.
+function validarPalabras(valor) {
+  const texto = typeof valor === 'string' ? valor.trim().replace(/\s+/g, ' ') : '';
+  if (texto.length > 40 || !/^\p{L}+([ '-]\p{L}+)*$/u.test(texto)) {
+    throw new DatosInvalidos('Solo letras, hasta 40 caracteres.');
+  }
+  return texto.toLocaleLowerCase('es').replace(/(^|[ '-])\p{L}/gu, (l) => l.toLocaleUpperCase('es'));
+}
+
+// La licencia profesional debe estar vigente para poder asignarle salidas.
+function validarVencimiento(valor) {
+  const fecha = validarFecha(valor);
+  if (fecha < new Date().toLocaleDateString('en-CA')) {
+    throw new DatosInvalidos('La licencia está vencida: no se puede registrar.');
+  }
+  return fecha;
+}
+
+// Coincide con las columnas de DATOS_CONDUCTOR y LICENCIAS_CONDUCTOR en Oracle.
 export const validarConductor = (cuerpo) =>
-  validarCampos({ rut: validarRut, nombre: validarNombre, correo: validarCorreo }, cuerpo);
+  validarCampos(
+    { rut: validarRut, nombres: validarPalabras, apellido: validarPalabras, venceLicencia: validarVencimiento },
+    cuerpo,
+  );
 
 // "|" separa las paradas en las direcciones de Google Maps, por eso no se permite.
 function validarLugar(valor) {

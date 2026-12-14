@@ -23,6 +23,24 @@ La cuenta se bloquea al 3.er intento fallido; en modo dev se desbloquea reinicia
 
 Pruebas del backend: `cd backend && npm test`
 
+## Login con Oracle (trigger de bloqueo)
+
+1. En SQL Developer, con el usuario de la app, ejecuta `database/oracle/05_login_conductores_rutas.sql` (F5).
+   Crea `USUARIO_SISTEMA`, `BITACORA_LOGIN`, el trigger `TRG_BLOQUEO_LOGIN` y el package `PKG_MANTENEDORES`.
+2. Crea tu usuario (la clave se pide por teclado y solo se guarda su hash):
+   `cd backend && npm run usuario -- crear gestor`
+3. En `.env` cambia `AUTH_MODE=oracle` y reinicia el backend.
+
+Al 3.er intento fallido el trigger bloquea la cuenta y lo anota en `BITACORA_LOGIN`.
+Para desbloquear: `npm run usuario -- desbloquear gestor` (el trigger registra el DESBLOQUEO).
+
+## Conductores y rutas
+
+- **Conductores**: se guardan en Oracle (`DATOS_CONDUCTOR` + `LICENCIAS_CONDUCTOR`) con `pkg_mantenedores.sp_registrar_conductor`.
+  No se aceptan licencias vencidas y quedan disponibles al registrar una salida.
+- **Rutas**: al guardar una ruta se crea su destino en `RECORRIDOS` (Oracle) y las paradas en MongoDB con `recorridoId`.
+  Si MongoDB falla, Oracle hace ROLLBACK.
+
 ## MongoDB
 
 Se necesita un MongoDB encendido (local o Atlas; la dirección va en `MONGO_URI`).
@@ -52,7 +70,6 @@ restringirla a `http://localhost:5173`, ponerla en `VITE_GOOGLE_MAPS_KEY` del `.
 ## Qué falta
 
 - DDL, package y triggers en `database/oracle/` (ya existen según EP2).
-- Repositorio de usuarios en Oracle con la misma interfaz que `services/usuarios.memoria.js`.
 - Parámetros reales de `sp_registrar_salida_bus` (el formulario de salida es provisional).
 - `sp_reporte_mantenciones_vencidas` con `SYS_REFCURSOR`.
 - Separar ORA-20002 en dos códigos.
